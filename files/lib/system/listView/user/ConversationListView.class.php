@@ -18,6 +18,7 @@ use wcf\system\view\filter\TextFilter;
 use wcf\system\view\filter\UserFilter;
 use wcf\system\listView\ListViewSortField;
 use wcf\system\WCF;
+use wcf\util\HtmlString;
 
 /**
  * @author Olaf Braun
@@ -161,7 +162,7 @@ final class ConversationListView extends AbstractListView
             public function getFormField(): AbstractFormField
             {
                 return ConversationLabelFormField::create('label')
-                    ->label($this->languageItem)
+                    ->label(HtmlString::fromText($this->getLabel()))
                     ->labels(ConversationLabel::getUserLabels())
                     ->invertible();
             }
