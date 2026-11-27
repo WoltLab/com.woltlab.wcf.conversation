@@ -16,7 +16,8 @@ use wcf\util\UserUtil;
  * prevents the user from sending further messages until the report has been closed.
  *
  * The report only identifies the user and the detections, because conversations are
- * private: nothing of the rejected content must reach the moderators.
+ * private: nothing of the rejected content must reach the moderators. For the same
+ * reason, the subject is kept out of the stack traces of logged exceptions.
  *
  * @author      Alexander Ebert
  * @copyright   2001-2026 WoltLab GmbH
@@ -29,8 +30,11 @@ final class ConversationSpamCheck
 
     private function __construct() {}
 
-    public static function fire(HtmlInputProcessor $processor, string $subject = ''): MessageSpamChecking
-    {
+    public static function fire(
+        HtmlInputProcessor $processor,
+        #[\SensitiveParameter]
+        string $subject = ''
+    ): MessageSpamChecking {
         $event = new MessageSpamChecking(
             $processor,
             WCF::getUser()->isGuest() ? null : WCF::getUser(),
@@ -45,8 +49,11 @@ final class ConversationSpamCheck
     /**
      * @throws PermissionDeniedException if the content is considered to be spam
      */
-    public static function assertIsNotSpam(HtmlInputProcessor $processor, string $subject = ''): void
-    {
+    public static function assertIsNotSpam(
+        HtmlInputProcessor $processor,
+        #[\SensitiveParameter]
+        string $subject = ''
+    ): void {
         $event = self::fire($processor, $subject);
         if ($event->defaultPrevented()) {
             self::reject($event->getDetections());

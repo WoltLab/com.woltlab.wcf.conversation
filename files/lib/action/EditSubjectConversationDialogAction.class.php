@@ -83,8 +83,11 @@ final class EditSubjectConversationDialogAction implements RequestHandlerInterfa
         }
     }
 
-    private function assertIsNotSpam(Conversation $conversation, string $subject): void
-    {
+    private function assertIsNotSpam(
+        Conversation $conversation,
+        #[\SensitiveParameter]
+        string $subject
+    ): void {
         $message = $conversation->getFirstMessage();
         \assert($message !== null);
 
