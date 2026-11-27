@@ -151,7 +151,8 @@ final class ConversationHandler extends SingletonFactory
     ): void {
         if (!$isReply) {
             // 1. Check for the maximum conversations per 24 hours.
-            $limit = WCF::getSession()->getPermission('user.conversation.maxStartedConversationsPer24Hours');
+            // The value is stored as a string, the strict comparisons below require an integer.
+            $limit = (int)WCF::getSession()->getPermission('user.conversation.maxStartedConversationsPer24Hours');
             if ($limit === 0) {
                 // `0` is not a valid value, but the interface logic does not permit and exclusion
                 // while also allowing the special value `-1`. Therefore, `0` behaves like the
