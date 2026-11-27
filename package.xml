@@ -40,27 +40,11 @@
 		<instruction type="page" />
 	</instructions>
 
-	<instructions type="update" fromversion="6.1.*">
+	<instructions type="update" fromversion="6.2.6">
 		<instruction type="file"/>
 		<instruction type="template"/>
-
-		<instruction type="database">acp/database/update_com.woltlab.wcf.conversation_6.2.php</instruction>
-
-		<instruction type="language"/>
-
-		<instruction type="objectType"/>
-		<instruction type="page"/>
-		<instruction type="clipboardAction"/>
-		<instruction type="fileDelete"/>
-		<instruction type="templateDelete"/>
-		<instruction type="templateListener"/>
-		<instruction type="userGroupOption"/>
 	</instructions>
-
-	<instructions type="update" fromversion="6.2.1">
-		<instruction type="file"/>
-	</instructions>
-	<instructions type="update" fromversion="6.2.3 dev 1">
+	<instructions type="update" fromversion="6.2.7 dev 2">
 		<void/>
 	</instructions>
 

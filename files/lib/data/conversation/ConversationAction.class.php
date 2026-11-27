@@ -48,6 +48,22 @@ class ConversationAction extends AbstractDatabaseObjectAction implements IVisita
     public $conversation;
 
     #[\Override]
+    public function validateAction()
+    {
+        // Only `create`, `update` and `delete` consult the `$permissions*` properties,
+        // every other action has to be guarded here.
+        if (\MODULE_CONVERSATION === 0) {
+            throw new IllegalLinkException();
+        }
+
+        if (!WCF::getSession()->hasPermission('user.conversation.canUseConversation')) {
+            throw new PermissionDeniedException();
+        }
+
+        parent::validateAction();
+    }
+
+    #[\Override]
     public function create()
     {
         // create conversation

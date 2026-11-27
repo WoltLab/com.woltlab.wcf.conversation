@@ -147,6 +147,10 @@ class Conversation extends CollectionDatabaseObject implements IPopoverObject, I
      */
     public function getTeaser(): string
     {
+        if (!$this->canReadFirstMessage()) {
+            return '';
+        }
+
         return $this->getFirstMessage()?->getTeaser() ?? '';
     }
 
@@ -155,6 +159,10 @@ class Conversation extends CollectionDatabaseObject implements IPopoverObject, I
      */
     public function getTeaserImage(): ?ImageData
     {
+        if (!$this->canReadFirstMessage()) {
+            return null;
+        }
+
         return $this->getFirstMessage()?->getTeaserImage();
     }
 
@@ -272,6 +280,27 @@ class Conversation extends CollectionDatabaseObject implements IPopoverObject, I
         return $this->joinedAt === 0;
     }
 
+    /**
+     * Returns true if the given participant is permitted to read the first message
+     * of this conversation. Participants that joined at a later point must not see
+     * the messages that were written before they joined.
+     *
+     * @since 6.2
+     */
+    public function canReadFirstMessage(?int $userID = null): bool
+    {
+        if ($userID === null || $userID === WCF::getUser()->userID) {
+            $joinedAt = $this->joinedAt;
+        } else {
+            $joinedAt = $this->getOtherParticipant($userID)?->joinedAt;
+        }
+
+        // Drafts have no participants at all and conversations that were not fetched
+        // through `UserConversationList` do not carry a join time. Both cases offer no
+        // restriction to apply, the read access itself is enforced by the callers.
+        return ($joinedAt ?? 0) === 0;
+    }
+
     public function getFirstMessage(): ?ConversationMessage
     {
         return $this->getCollection()->getFirstMessage($this);
@@ -377,13 +406,22 @@ class Conversation extends CollectionDatabaseObject implements IPopoverObject, I
     {
         $userID ??= WCF::getUser()->userID;
 
-        // check if user is the initial author
+        // Check if the user is the initial author. Drafts have no rows in
+        // `wcf1_conversation_to_user`, therefore a missing row is treated as
+        // an active participation.
         $conditions = new PreparedStatementConditionBuilder();
-        $conditions->add("conversationID IN (?)", [$conversationIDs]);
-        $conditions->add("userID = ?", [$userID]);
+        $conditions->add("conversation.conversationID IN (?)", [$conversationIDs]);
+        $conditions->add("conversation.userID = ?", [$userID]);
+        $conditions->add(
+            "(conversation_to_user.hideConversation IS NULL OR conversation_to_user.hideConversation <> ?)",
+            [self::STATE_LEFT]
+        );
 
-        $sql = "SELECT  conversationID
-                FROM    wcf1_conversation
+        $sql = "SELECT      conversation.conversationID
+                FROM        wcf1_conversation conversation
+                LEFT JOIN   wcf1_conversation_to_user conversation_to_user
+                ON          conversation_to_user.conversationID = conversation.conversationID
+                        AND conversation_to_user.participantID = conversation.userID
                 " . $conditions;
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute($conditions->getParameters());

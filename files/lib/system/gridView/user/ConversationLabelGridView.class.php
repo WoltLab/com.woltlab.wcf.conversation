@@ -56,7 +56,8 @@ final class ConversationLabelGridView extends AbstractGridView
     #[\Override]
     public function isAccessible(): bool
     {
-        return !WCF::getUser()->isGuest()
+        return \MODULE_CONVERSATION === 1
+            && !WCF::getUser()->isGuest()
             && WCF::getSession()->hasPermission('user.conversation.canUseConversation');
     }
 

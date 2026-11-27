@@ -10,11 +10,14 @@ use wcf\data\conversation\ConversationBuilder;
 use wcf\data\DatabaseObjectBuilder;
 use wcf\data\user\group\UserGroup;
 use wcf\data\user\UserProfile;
-use wcf\system\cache\builder\UserGroupCacheBuilder;
+use wcf\event\message\MessageSpamChecking;
 use wcf\system\cache\runtime\UserProfileRuntimeCache;
+use wcf\system\conversation\ConversationHandler;
 use wcf\system\conversation\TConversationForm;
+use wcf\system\event\EventHandler;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\NamedUserException;
+use wcf\system\exception\PermissionDeniedException;
 use wcf\system\flood\FloodControl;
 use wcf\system\form\builder\container\FormContainer;
 use wcf\system\form\builder\container\wysiwyg\WysiwygFormContainer;
@@ -29,6 +32,7 @@ use wcf\system\form\builder\field\wysiwyg\WysiwygAttachmentFormField;
 use wcf\system\form\builder\field\wysiwyg\WysiwygFormField;
 use wcf\system\page\PageLocationManager;
 use wcf\system\WCF;
+use wcf\util\UserUtil;
 
 /**
  * Shows the conversation form.
@@ -73,6 +77,25 @@ class ConversationAddForm extends AbstractDatabaseObjectBuilderForm
     {
         parent::readParameters();
 
+        // `$loginRequired` is checked in `show()` which runs after this method,
+        // returning early skips the flood control check.
+        if (WCF::getUser()->userID === 0) {
+            return;
+        }
+
+        WCF::getSession()->checkPermissions(['user.conversation.canStartConversation']);
+
+        if (
+            ConversationHandler::getInstance()->getConversationCount()
+            >= WCF::getSession()->getPermission('user.conversation.maxConversations')
+        ) {
+            throw new NamedUserException(WCF::getLanguage()->getDynamicVariable(
+                'wcf.conversation.error.mailboxIsFull'
+            ));
+        }
+
+        ConversationHandler::getInstance()->enforceFloodControl(false);
+
         if (isset($_REQUEST['userID'])) {
             $userID = \intval($_REQUEST['userID']);
             $this->user = UserProfileRuntimeCache::getInstance()->getObject($userID);
@@ -93,11 +116,9 @@ class ConversationAddForm extends AbstractDatabaseObjectBuilderForm
         parent::createForm();
 
         $groupParticipants = \array_filter(
-            UserGroupCacheBuilder::getInstance()->getData([], 'groups'),
-            static function (UserGroup $group) {
-                // @phpstan-ignore property.notFound
-                return $group->canBeAddedAsConversationParticipant;
-            }
+            UserGroup::getSortedGroupsByType(),
+            // @phpstan-ignore property.notFound
+            static fn(UserGroup $group) => $group->canBeAddedAsConversationParticipant
         );
 
         $this->form->appendChildren([
@@ -221,15 +242,43 @@ class ConversationAddForm extends AbstractDatabaseObjectBuilderForm
         ]);
     }
 
+    #[\Override]
+    public function validate(): void
+    {
+        parent::validate();
+
+        // Runs after `parent::validate()` because the html input processor is only
+        // populated once the wysiwyg field itself has been validated.
+        $messageField = $this->form->getNodeById('message');
+        \assert($messageField instanceof WysiwygFormField);
+
+        $subjectField = $this->form->getNodeById('subject');
+        \assert($subjectField instanceof TextFormField);
+
+        $event = new MessageSpamChecking(
+            $messageField->getHtmlInputProcessor(),
+            WCF::getUser(),
+            UserUtil::getIpAddress(),
+            (string)$subjectField->getValue(),
+        );
+        EventHandler::getInstance()->fire($event);
+
+        if ($event->defaultPrevented()) {
+            throw new PermissionDeniedException();
+        }
+    }
+
     protected function createMessageContainer(): WysiwygFormContainer
     {
         $container = WysiwygFormContainer::create('message')
             ->label('wcf.conversation.message')
             ->messageObjectType('com.woltlab.wcf.conversation.message')
             ->attachmentData('com.woltlab.wcf.conversation.message', objectID: $this->getAttachmentObjectID())
+            ->maximumLength((int)WCF::getSession()->getPermission('user.conversation.maxLength'))
             ->supportMentions()
             ->supportQuotes()
-            ->required();
+            ->required()
+            ->autosaveId($this->getAutosaveId());
 
         $container->getWysiwygField()
             ->saveValueCallback(static function (ConversationBuilder $builder, WysiwygFormField $field) {
@@ -311,5 +360,10 @@ class ConversationAddForm extends AbstractDatabaseObjectBuilderForm
                 $conversation->getLink(),
             )
         );
+    }
+
+    protected function getAutosaveId(): string
+    {
+        return 'com.woltlab.wcf.conversation.conversationAdd';
     }
 }
