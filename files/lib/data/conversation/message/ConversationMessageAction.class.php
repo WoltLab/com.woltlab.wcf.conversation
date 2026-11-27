@@ -16,6 +16,7 @@ use wcf\event\message\MessageSpamChecking;
 use wcf\system\attachment\AttachmentHandler;
 use wcf\system\bbcode\BBCodeHandler;
 use wcf\system\conversation\ConversationHandler;
+use wcf\system\conversation\ConversationSpamCheck;
 use wcf\system\event\EventHandler;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\NamedUserException;
@@ -29,6 +30,7 @@ use wcf\system\message\embedded\object\MessageEmbeddedObjectManager;
 use wcf\system\message\QuickReplyManager;
 use wcf\system\message\quote\MessageQuoteManager;
 use wcf\system\moderation\queue\ModerationQueueManager;
+use wcf\system\moderation\queue\PendingSpamDecision;
 use wcf\system\search\SearchIndexManager;
 use wcf\system\user\notification\object\ConversationMessageUserNotificationObject;
 use wcf\system\user\notification\UserNotificationHandler;
@@ -72,6 +74,13 @@ class ConversationMessageAction extends AbstractDatabaseObjectAction implements
      * @var ConversationMessage
      */
     public $message;
+
+    /**
+     * The event of the last spam check, its detections are reported if the message is
+     * considered to be spam. Remains `null` if an override of `messageIsProbablySpam()`
+     * answers without firing the event.
+     */
+    private ?MessageSpamChecking $spamCheck = null;
 
     #[\Override]
     public function validateAction()
@@ -303,6 +312,13 @@ class ConversationMessageAction extends AbstractDatabaseObjectAction implements
             throw new UserInputException('message', $e->getMessage());
         }
 
+        if (PendingSpamDecision::existsFor(WCF::getUser())) {
+            throw new UserInputException(
+                'message',
+                WCF::getLanguage()->getDynamicVariable('wcf.message.error.pendingSpamDecision')
+            );
+        }
+
         QuickReplyManager::getInstance()->setDisallowedBBCodes(\explode(
             ',',
             WCF::getSession()->getPermission('user.message.disallowedBBCodes')
@@ -310,7 +326,7 @@ class ConversationMessageAction extends AbstractDatabaseObjectAction implements
         QuickReplyManager::getInstance()->validateParameters($this, $this->parameters, Conversation::class);
 
         if ($this->messageIsProbablySpam()) {
-            throw new PermissionDeniedException();
+            ConversationSpamCheck::reject($this->spamCheck?->getDetections() ?? []);
         }
     }
 
@@ -421,7 +437,7 @@ class ConversationMessageAction extends AbstractDatabaseObjectAction implements
         );
 
         if ($this->messageIsProbablySpam()) {
-            throw new PermissionDeniedException();
+            ConversationSpamCheck::reject($this->spamCheck?->getDetections() ?? []);
         }
     }
 
@@ -606,13 +622,8 @@ class ConversationMessageAction extends AbstractDatabaseObjectAction implements
      */
     protected function messageIsProbablySpam(): bool
     {
-        $event = new MessageSpamChecking(
-            $this->htmlInputProcessor,
-            !WCF::getUser()->isGuest() ? WCF::getUser() : null,
-            UserUtil::getIpAddress()
-        );
-        EventHandler::getInstance()->fire($event);
+        $this->spamCheck = ConversationSpamCheck::fire($this->htmlInputProcessor);
 
-        return $event->defaultPrevented();
+        return $this->spamCheck->defaultPrevented();
     }
 }

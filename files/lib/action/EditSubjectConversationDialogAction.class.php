@@ -8,17 +8,15 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use wcf\data\conversation\Conversation;
-use wcf\event\message\MessageSpamChecking;
 use wcf\http\Helper;
 use wcf\command\conversation\SetConversationSubject;
-use wcf\system\event\EventHandler;
+use wcf\system\conversation\ConversationSpamCheck;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\form\builder\field\TextFormField;
 use wcf\system\form\builder\Psr15DialogForm;
 use wcf\system\html\input\HtmlInputProcessor;
 use wcf\system\WCF;
-use wcf\util\UserUtil;
 
 /**
  * Form dialog to edit the subject of a conversation.
@@ -100,17 +98,7 @@ final class EditSubjectConversationDialogAction implements RequestHandlerInterfa
             $message->messageID
         );
 
-        $event = new MessageSpamChecking(
-            $htmlInputProcessor,
-            WCF::getUser(),
-            UserUtil::getIpAddress(),
-            $subject,
-        );
-        EventHandler::getInstance()->fire($event);
-
-        if ($event->defaultPrevented()) {
-            throw new PermissionDeniedException();
-        }
+        ConversationSpamCheck::assertIsNotSpam($htmlInputProcessor, $subject);
     }
 
     private function getForm(Conversation $conversation): Psr15DialogForm

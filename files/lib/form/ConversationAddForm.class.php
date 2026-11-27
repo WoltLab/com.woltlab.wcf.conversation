@@ -10,14 +10,12 @@ use wcf\data\conversation\ConversationBuilder;
 use wcf\data\DatabaseObjectBuilder;
 use wcf\data\user\group\UserGroup;
 use wcf\data\user\UserProfile;
-use wcf\event\message\MessageSpamChecking;
 use wcf\system\cache\runtime\UserProfileRuntimeCache;
 use wcf\system\conversation\ConversationHandler;
+use wcf\system\conversation\ConversationSpamCheck;
 use wcf\system\conversation\TConversationForm;
-use wcf\system\event\EventHandler;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\NamedUserException;
-use wcf\system\exception\PermissionDeniedException;
 use wcf\system\flood\FloodControl;
 use wcf\system\form\builder\container\FormContainer;
 use wcf\system\form\builder\container\wysiwyg\WysiwygFormContainer;
@@ -30,9 +28,9 @@ use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\form\builder\field\wysiwyg\WysiwygAttachmentFormField;
 use wcf\system\form\builder\field\wysiwyg\WysiwygFormField;
+use wcf\system\moderation\queue\PendingSpamDecision;
 use wcf\system\page\PageLocationManager;
 use wcf\system\WCF;
-use wcf\util\UserUtil;
 
 /**
  * Shows the conversation form.
@@ -255,17 +253,10 @@ class ConversationAddForm extends AbstractDatabaseObjectBuilderForm
         $subjectField = $this->form->getNodeById('subject');
         \assert($subjectField instanceof TextFormField);
 
-        $event = new MessageSpamChecking(
+        ConversationSpamCheck::assertIsNotSpam(
             $messageField->getHtmlInputProcessor(),
-            WCF::getUser(),
-            UserUtil::getIpAddress(),
-            (string)$subjectField->getValue(),
+            (string)$subjectField->getValue()
         );
-        EventHandler::getInstance()->fire($event);
-
-        if ($event->defaultPrevented()) {
-            throw new PermissionDeniedException();
-        }
     }
 
     protected function createMessageContainer(): WysiwygFormContainer
@@ -286,7 +277,22 @@ class ConversationAddForm extends AbstractDatabaseObjectBuilderForm
             })
             ->loadValueCallback(static function (Conversation $object, IFormField $field) {
                 $field->value($object->getFirstMessage()?->message);
-            });
+            })
+            ->addValidator(new FormFieldValidator('pendingSpamDecision', static function (WysiwygFormField $field) {
+                if ($field->getValidationErrors() !== []) {
+                    return;
+                }
+
+                // Saving a draft delivers nothing, the block only applies to sending it.
+                $isDraftField = $field->getDocument()->getNodeById('isDraft');
+                \assert($isDraftField instanceof BooleanFormField);
+                if ($isDraftField->getSaveValue() === 0 && PendingSpamDecision::existsFor(WCF::getUser())) {
+                    $field->addValidationError(new FormFieldValidationError(
+                        'pendingSpamDecision',
+                        'wcf.message.error.pendingSpamDecision'
+                    ));
+                }
+            }));
         $container->getAttachmentField()->saveValueCallback(
             static function (ConversationBuilder $builder, WysiwygAttachmentFormField $field) {
                 $builder->getMessageBuilder()->setAttachmentHandler($field->getAttachmentHandler());
