@@ -28,7 +28,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractListViewPage<ConversationMessageListView>
  */
-class ConversationPage extends AbstractListViewPage
+final class ConversationPage extends AbstractListViewPage
 {
     /**
      * @inheritDoc
@@ -58,7 +58,7 @@ class ConversationPage extends AbstractListViewPage
     public ?Psr15BuilderForm $quickReplyForm = null;
 
     #[\Override]
-    public function readParameters()
+    public function readParameters(): void
     {
         parent::readParameters();
 
@@ -92,7 +92,7 @@ class ConversationPage extends AbstractListViewPage
     }
 
     #[\Override]
-    public function readData()
+    public function readData(): void
     {
         // The jumps are handled after `show()` has checked the permissions of
         // the page.
@@ -148,7 +148,7 @@ class ConversationPage extends AbstractListViewPage
     }
 
     #[\Override]
-    public function assignVariables()
+    public function assignVariables(): void
     {
         parent::assignVariables();
 
