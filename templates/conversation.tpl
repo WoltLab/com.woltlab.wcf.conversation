@@ -65,8 +65,8 @@
 <script data-relocate="true">
 	require([
 		'WoltLabSuite/Core/Component/Quote/Message',
-		'WoltLabSuite/Core/Api/Conversations/GetParticipantList',
-	], ({ registerContainer }, { getParticipantList }) => {
+		'WoltLabSuite/Core/Conversation/Component/ParticipantList',
+	], ({ registerContainer }, { reloadParticipantList }) => {
 		registerContainer('.listView__item.messageListView__item', '.messageListView__item__message', 'com.woltlab.wcf.conversation.message');
 
 		// The container is missing if no interactions are available.
@@ -75,21 +75,10 @@
 		contextMenu?.addEventListener('interaction:invalidate-all', () => reloadConversation());
 
 		function reloadConversation() {
-			reloadConversationParticipantList();
+			void reloadParticipantList({$conversation->conversationID});
 
 			// The interactions can create modification log entries, which are part of the message list.
 			document.getElementById('{unsafe:$listView->getID()|encodeJS}_items').dispatchEvent(new CustomEvent('interaction:invalidate-all'));
-		}
-
-		function reloadConversationParticipantList() {
-			void getParticipantList({$conversation->conversationID}).then((response) => {
-				if (!response.ok) {
-					return;
-				}
-
-				const participantList = document.querySelector('.conversationParticipantList');
-				participantList.outerHTML = response.value;
-			});
 		}
 	});
 </script>

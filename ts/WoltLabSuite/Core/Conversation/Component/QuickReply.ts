@@ -17,6 +17,7 @@ import { wheneverFirstSeen } from "WoltLabSuite/Core/Helper/Selector";
 import { getPhrase } from "WoltLabSuite/Core/Language";
 import { element as scrollToElement } from "WoltLabSuite/Core/Ui/Scroll";
 import { loadNewMessages } from "./NewMessages";
+import { reloadParticipantList } from "./ParticipantList";
 
 type QuickReplyResult = {
   messageID: number;
@@ -40,10 +41,18 @@ async function switchPage(listViewId: string, pageNo: number): Promise<void> {
 }
 
 async function insertMessage(listViewId: string, conversationId: number, result: QuickReplyResult): Promise<void> {
-  // The author of the reply is no longer an invisible participant.
-  document.querySelectorAll(".conversationQuickReply__invisibleParticipantWarning").forEach((warning) => {
-    warning.remove();
-  });
+  // The author of the reply is no longer an invisible participant, which is
+  // also reflected by the list of participants.
+  const invisibleParticipantWarnings = document.querySelectorAll(
+    ".conversationQuickReply__invisibleParticipantWarning",
+  );
+  if (invisibleParticipantWarnings.length > 0) {
+    invisibleParticipantWarnings.forEach((warning) => {
+      warning.remove();
+    });
+
+    void reloadParticipantList(conversationId);
+  }
 
   if (result.pageNo !== getCurrentPageNo(listViewId)) {
     await switchPage(listViewId, result.pageNo);

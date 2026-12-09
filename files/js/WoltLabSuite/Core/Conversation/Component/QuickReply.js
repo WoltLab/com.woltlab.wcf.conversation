@@ -8,7 +8,7 @@
  * @since 6.3
  * @woltlabExcludeBundle tiny
  */
-define(["require", "exports", "WoltLabSuite/Core/Component/Ckeditor", "WoltLabSuite/Core/Component/Confirmation", "WoltLabSuite/Core/Component/FormBuilder/Inline", "WoltLabSuite/Core/Component/Snackbar", "WoltLabSuite/Core/Helper/Selector", "WoltLabSuite/Core/Language", "WoltLabSuite/Core/Ui/Scroll", "./NewMessages"], function (require, exports, Ckeditor_1, Confirmation_1, Inline_1, Snackbar_1, Selector_1, Language_1, Scroll_1, NewMessages_1) {
+define(["require", "exports", "WoltLabSuite/Core/Component/Ckeditor", "WoltLabSuite/Core/Component/Confirmation", "WoltLabSuite/Core/Component/FormBuilder/Inline", "WoltLabSuite/Core/Component/Snackbar", "WoltLabSuite/Core/Helper/Selector", "WoltLabSuite/Core/Language", "WoltLabSuite/Core/Ui/Scroll", "./NewMessages", "./ParticipantList"], function (require, exports, Ckeditor_1, Confirmation_1, Inline_1, Snackbar_1, Selector_1, Language_1, Scroll_1, NewMessages_1, ParticipantList_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setup = setup;
@@ -25,10 +25,15 @@ define(["require", "exports", "WoltLabSuite/Core/Component/Ckeditor", "WoltLabSu
         await loaded;
     }
     async function insertMessage(listViewId, conversationId, result) {
-        // The author of the reply is no longer an invisible participant.
-        document.querySelectorAll(".conversationQuickReply__invisibleParticipantWarning").forEach((warning) => {
-            warning.remove();
-        });
+        // The author of the reply is no longer an invisible participant, which is
+        // also reflected by the list of participants.
+        const invisibleParticipantWarnings = document.querySelectorAll(".conversationQuickReply__invisibleParticipantWarning");
+        if (invisibleParticipantWarnings.length > 0) {
+            invisibleParticipantWarnings.forEach((warning) => {
+                warning.remove();
+            });
+            void (0, ParticipantList_1.reloadParticipantList)(conversationId);
+        }
         if (result.pageNo !== getCurrentPageNo(listViewId)) {
             await switchPage(listViewId, result.pageNo);
         }
