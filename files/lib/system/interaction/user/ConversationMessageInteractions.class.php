@@ -33,6 +33,7 @@ final class ConversationMessageInteractions extends AbstractInteractionProvider
         }
 
         $this->addInteractions([
+            new ConversationMessageEditInteraction(),
             // The message of a draft is edited together with the draft itself.
             new class(
                 'editDraft',
