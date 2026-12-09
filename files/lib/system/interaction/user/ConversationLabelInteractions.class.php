@@ -33,15 +33,15 @@ final class ConversationLabelInteractions extends AbstractInteractionProvider
         }
 
         $this->addInteractions([
-            new DeleteInteraction(
-                'core/conversations/labels/%s',
-                static fn(ConversationLabel $label) => $label->userID === WCF::getUser()->userID,
-            ),
-            new Divider(),
             new FormBuilderDialogInteraction(
                 'edit',
                 LinkHandler::getInstance()->getControllerLink(ConversationLabelFormAction::class, ['labelID' => '%s']),
                 'wcf.global.button.edit',
+                static fn(ConversationLabel $label) => $label->userID === WCF::getUser()->userID,
+            ),
+            new Divider(),
+            new DeleteInteraction(
+                'core/conversations/labels/%s',
                 static fn(ConversationLabel $label) => $label->userID === WCF::getUser()->userID,
             ),
         ]);

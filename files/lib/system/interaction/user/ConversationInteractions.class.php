@@ -40,23 +40,30 @@ final class ConversationInteractions extends AbstractInteractionProvider
         }
 
         $this->addInteractions([
+            new EditInteraction(
+                ConversationDraftEditForm::class,
+                static function (Conversation $conversation) {
+                    return $conversation->canRead() && $conversation->isDraft === 1;
+                }
+            ),
             new FormBuilderDialogInteraction(
                 'editSubject',
                 LinkHandler::getInstance()->getControllerLink(EditSubjectConversationDialogAction::class, ['id' => '%s']),
                 'wcf.conversation.edit.subject',
                 static fn(Conversation $conversation) => WCF::getUser()->userID === $conversation->userID,
             ),
-            new RpcInteraction(
-                'open',
-                'core/conversations/%s/open',
-                'wcf.conversation.edit.open',
-                isAvailableCallback: static fn(Conversation $conversation) => $conversation->isClosed === 1 && $conversation->userID === WCF::getUser()->userID
-            ),
+            new Divider(),
             new RpcInteraction(
                 'close',
                 'core/conversations/%s/close',
                 'wcf.conversation.edit.close',
                 isAvailableCallback: static fn(Conversation $conversation) => $conversation->isClosed === 0 && $conversation->userID === WCF::getUser()->userID
+            ),
+            new RpcInteraction(
+                'open',
+                'core/conversations/%s/open',
+                'wcf.conversation.edit.open',
+                isAvailableCallback: static fn(Conversation $conversation) => $conversation->isClosed === 1 && $conversation->userID === WCF::getUser()->userID
             ),
             new FormBuilderDialogInteraction(
                 'assignLabel',
@@ -65,7 +72,6 @@ final class ConversationInteractions extends AbstractInteractionProvider
                 static fn(Conversation $conversation) => $conversation->canRead()
                     && ConversationLabel::getUserLabels() !== [],
             ),
-            new Divider(),
             new FormBuilderDialogInteraction(
                 'addParticipants',
                 LinkHandler::getInstance()->getControllerLink(AddConversationParticipantDialogAction::class, ['id' => '%s']),
@@ -73,16 +79,7 @@ final class ConversationInteractions extends AbstractInteractionProvider
                 static fn(Conversation $conversation) => $conversation->canRead()
                     && $conversation->canAddParticipants(),
             ),
-            new RpcInteraction(
-                'restore',
-                'core/conversations/%s/restore',
-                'wcf.conversation.hideConversation.restore',
-                InteractionConfirmationType::Custom,
-                'wcf.conversation.hideConversation.restore.confirmationMessage',
-                static function (Conversation $conversation) {
-                    return $conversation->canRead() && (bool)$conversation->hideConversation;
-                },
-            ),
+            new Divider(),
             new RpcInteraction(
                 'hide',
                 'core/conversations/%s/hide',
@@ -95,6 +92,16 @@ final class ConversationInteractions extends AbstractInteractionProvider
                 },
             ),
             new RpcInteraction(
+                'restore',
+                'core/conversations/%s/restore',
+                'wcf.conversation.hideConversation.restore',
+                InteractionConfirmationType::Custom,
+                'wcf.conversation.hideConversation.restore.confirmationMessage',
+                static function (Conversation $conversation) {
+                    return $conversation->canRead() && (bool)$conversation->hideConversation;
+                },
+            ),
+            new RpcInteraction(
                 'leave',
                 'core/conversations/%s/leave',
                 'wcf.conversation.hideConversation.leave',
@@ -102,12 +109,6 @@ final class ConversationInteractions extends AbstractInteractionProvider
                 'wcf.conversation.hideConversation.leave.confirmationMessage',
                 isAvailableCallback: static fn(Conversation $conversation) => $conversation->canRead(),
                 interactionEffect: InteractionEffect::RemoveItem,
-            ),
-            new EditInteraction(
-                ConversationDraftEditForm::class,
-                static function (Conversation $conversation) {
-                    return $conversation->canRead() && $conversation->isDraft === 1;
-                }
             ),
         ]);
 
