@@ -57,6 +57,11 @@
 /* Shown above the hidden list view if no message is visible to the active user. */
 .conversationMessageListView--empty {
 	margin-bottom: 20px;
+
+	/* The block replaces the generic notice of the empty list view until it is removed. */
+	~ .listView > woltlab-core-notice[id$="_noItemsNotice"] {
+		display: none;
+	}
 }
 
 .conversationMessageListView__modificationLog__author {
