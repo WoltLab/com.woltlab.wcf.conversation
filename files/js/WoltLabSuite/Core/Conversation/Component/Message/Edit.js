@@ -54,9 +54,13 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax/Backend", "WoltLa
         DomUtil.setInnerHtml(editor, form);
         item.classList.add(editingClassName);
         const handle = (0, Inline_1.setupInlineForm)(editor, formId, endpoint, async () => {
+            // The form must be destroyed while it is still part of the document,
+            // because unregistering the form looks up its element. The inline form
+            // destroys it again after this callback, which does nothing then.
+            await handle.destroy();
+            editor.append(document.createElement("woltlab-core-loading-indicator"));
             // The editor is replaced together with the message, which also reflects
-            // changes of the edit note and the attachments. The detached editor is
-            // destroyed afterwards.
+            // changes of the edit note and the attachments.
             await refreshItem(item);
             const conversationMessage = document.getElementById(item.id);
             if (conversationMessage !== null) {
