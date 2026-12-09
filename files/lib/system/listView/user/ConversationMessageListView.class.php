@@ -229,9 +229,17 @@ final class ConversationMessageListView extends AbstractListView
 
     /**
      * Returns true if the given message has not been read by the active user.
+     *
+     * The messages of the active user are never new to them. A reply does not
+     * mark the conversation as read while messages of other participants are
+     * unread, the reply is written after the visit time in that case.
      */
     public function isNewMessage(ConversationMessage $message): bool
     {
+        if ($message->userID !== null && $message->userID === WCF::getUser()->userID) {
+            return false;
+        }
+
         return $this->getConversation()?->isDraft === 0
             && $message->time > $this->getVisitTime();
     }
@@ -521,7 +529,8 @@ final class ConversationMessageListView extends AbstractListView
     /**
      * Returns the id of the first new message on the active page or `0` if
      * there is none. A new message at the top of the page is ignored, the
-     * separator is only meaningful after a read message.
+     * separator is only meaningful after a message that is not new, which
+     * includes the messages of the active user.
      */
     private function findFirstNewMessageID(): int
     {
