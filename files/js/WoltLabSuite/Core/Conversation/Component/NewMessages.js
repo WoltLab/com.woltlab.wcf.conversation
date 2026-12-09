@@ -1,7 +1,7 @@
 /**
- * Checks for new messages once the last message on the last page of a
- * conversation becomes visible and offers to load them into the message list
- * view.
+ * Checks for new messages whenever the last message on the last page of a
+ * conversation becomes visible, or the page becomes visible again while the
+ * last message is shown, and offers to load them into the message list view.
  *
  * The active page is rendered again, the messages that are already shown are
  * kept and everything after the last of them is replaced with the freshly
@@ -26,6 +26,7 @@ define(["require", "exports", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/D
     exports.setup = setup;
     let notice = null;
     let observer = undefined;
+    let isLastMessageVisible = false;
     let nextPageNo = undefined;
     let context = undefined;
     function getItemsElement(listViewId) {
@@ -127,16 +128,23 @@ define(["require", "exports", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/D
             showNotice(result.nextPageNotice);
         }
         else {
-            observeLastMessage(listViewId, conversationId, true);
+            observeLastMessage(listViewId, true);
         }
     }
+    // The mutex prevents concurrent requests, a check is dropped while the
+    // previous one is pending.
     const queryNewMessagesCount = (0, PromiseMutex_1.promiseMutex)(async (listViewId, conversationId) => {
-        const lastMessageTime = getLastMessageTime(getItemsElement(listViewId));
+        const items = getItemsElement(listViewId);
+        const lastMessageTime = getLastMessageTime(items);
         if (lastMessageTime === 0) {
             // No message is shown, the new messages cannot be appended.
             return;
         }
         const result = await (0, GetNewMessagesCount_1.getNewMessagesCount)(conversationId, lastMessageTime);
+        // The result is outdated if messages have been loaded in the meantime.
+        if (getLastMessageTime(items) !== lastMessageTime || nextPageNo !== undefined) {
+            return;
+        }
         // Ignore all errors, because this is a passive request.
         if (result.ok && result.value > 0) {
             showNotice((0, Language_1.getPhrase)("wcf.conversation.message.newMessages", { newMessagesCount: result.value }));
@@ -144,25 +152,28 @@ define(["require", "exports", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/D
     });
     /**
      * Checks for new messages on demand, for example when a push message reports
-     * a new message. Does nothing unless the last page of the conversation is shown.
+     * a new message. Does nothing unless the last page of the conversation is
+     * shown and the new messages fit on it.
      */
     function checkForNewMessages() {
-        if (context === undefined || !isLastPage(context.listViewId)) {
+        if (context === undefined || !isLastPage(context.listViewId) || nextPageNo !== undefined) {
             return;
         }
         queryNewMessagesCount(context.listViewId, context.conversationId);
     }
     /**
-     * Checks for new messages once the last message on the last page becomes
-     * visible.
+     * Checks for new messages whenever the last message on the last page becomes
+     * visible, the observer follows the list when it is rendered again or when new
+     * messages are appended.
      *
      * The messages have just been rendered if `skipVisibleLastMessage` is set, a
      * last message that is already visible is skipped until it becomes visible
      * again.
      */
-    function observeLastMessage(listViewId, conversationId, skipVisibleLastMessage = false) {
+    function observeLastMessage(listViewId, skipVisibleLastMessage = false) {
         observer?.disconnect();
         observer = undefined;
+        isLastMessageVisible = false;
         if (!isLastPage(listViewId)) {
             return;
         }
@@ -172,17 +183,12 @@ define(["require", "exports", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/D
         }
         let isInitialCallback = true;
         observer = new IntersectionObserver((entries) => {
-            const isIntersecting = entries.some((entry) => entry.isIntersecting);
-            if (isInitialCallback) {
-                isInitialCallback = false;
-                if (skipVisibleLastMessage && isIntersecting) {
-                    return;
-                }
-            }
-            if (isIntersecting) {
-                observer.disconnect();
-                observer = undefined;
-                queryNewMessagesCount(listViewId, conversationId);
+            const wasVisible = isLastMessageVisible;
+            isLastMessageVisible = entries[entries.length - 1].isIntersecting;
+            const skip = isInitialCallback && skipVisibleLastMessage;
+            isInitialCallback = false;
+            if (isLastMessageVisible && !wasVisible && !skip) {
+                checkForNewMessages();
             }
         });
         observer.observe(lastMessage);
@@ -202,8 +208,14 @@ define(["require", "exports", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/D
         });
         getItemsElement(listViewId).addEventListener("list-view:items-loaded", () => {
             hideNotice();
-            observeLastMessage(listViewId, conversationId, true);
+            observeLastMessage(listViewId, true);
         });
-        observeLastMessage(listViewId, conversationId);
+        // Messages may have been written while the page was in the background.
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible" && isLastMessageVisible) {
+                checkForNewMessages();
+            }
+        });
+        observeLastMessage(listViewId);
     }
 });

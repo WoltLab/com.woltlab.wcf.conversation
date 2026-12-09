@@ -1,7 +1,7 @@
 /**
- * Checks for new messages once the last message on the last page of a
- * conversation becomes visible and offers to load them into the message list
- * view.
+ * Checks for new messages whenever the last message on the last page of a
+ * conversation becomes visible, or the page becomes visible again while the
+ * last message is shown, and offers to load them into the message list view.
  *
  * The active page is rendered again, the messages that are already shown are
  * kept and everything after the last of them is replaced with the freshly
@@ -29,6 +29,7 @@ import { getNewMessagesCount } from "../../Api/Conversations/GetNewMessagesCount
 
 let notice: HTMLElement | null = null;
 let observer: IntersectionObserver | undefined = undefined;
+let isLastMessageVisible = false;
 let nextPageNo: number | undefined = undefined;
 let context: { listViewId: string; conversationId: number } | undefined = undefined;
 
@@ -156,18 +157,26 @@ export async function loadNewMessages(listViewId: string, conversationId: number
     nextPageNo = result.pageNo + 1;
     showNotice(result.nextPageNotice);
   } else {
-    observeLastMessage(listViewId, conversationId, true);
+    observeLastMessage(listViewId, true);
   }
 }
 
+// The mutex prevents concurrent requests, a check is dropped while the
+// previous one is pending.
 const queryNewMessagesCount = promiseMutex(async (listViewId: string, conversationId: number): Promise<void> => {
-  const lastMessageTime = getLastMessageTime(getItemsElement(listViewId));
+  const items = getItemsElement(listViewId);
+  const lastMessageTime = getLastMessageTime(items);
   if (lastMessageTime === 0) {
     // No message is shown, the new messages cannot be appended.
     return;
   }
 
   const result = await getNewMessagesCount(conversationId, lastMessageTime);
+
+  // The result is outdated if messages have been loaded in the meantime.
+  if (getLastMessageTime(items) !== lastMessageTime || nextPageNo !== undefined) {
+    return;
+  }
 
   // Ignore all errors, because this is a passive request.
   if (result.ok && result.value > 0) {
@@ -177,10 +186,11 @@ const queryNewMessagesCount = promiseMutex(async (listViewId: string, conversati
 
 /**
  * Checks for new messages on demand, for example when a push message reports
- * a new message. Does nothing unless the last page of the conversation is shown.
+ * a new message. Does nothing unless the last page of the conversation is
+ * shown and the new messages fit on it.
  */
 export function checkForNewMessages(): void {
-  if (context === undefined || !isLastPage(context.listViewId)) {
+  if (context === undefined || !isLastPage(context.listViewId) || nextPageNo !== undefined) {
     return;
   }
 
@@ -188,16 +198,18 @@ export function checkForNewMessages(): void {
 }
 
 /**
- * Checks for new messages once the last message on the last page becomes
- * visible.
+ * Checks for new messages whenever the last message on the last page becomes
+ * visible, the observer follows the list when it is rendered again or when new
+ * messages are appended.
  *
  * The messages have just been rendered if `skipVisibleLastMessage` is set, a
  * last message that is already visible is skipped until it becomes visible
  * again.
  */
-function observeLastMessage(listViewId: string, conversationId: number, skipVisibleLastMessage = false): void {
+function observeLastMessage(listViewId: string, skipVisibleLastMessage = false): void {
   observer?.disconnect();
   observer = undefined;
+  isLastMessageVisible = false;
 
   if (!isLastPage(listViewId)) {
     return;
@@ -210,20 +222,14 @@ function observeLastMessage(listViewId: string, conversationId: number, skipVisi
 
   let isInitialCallback = true;
   observer = new IntersectionObserver((entries) => {
-    const isIntersecting = entries.some((entry) => entry.isIntersecting);
-    if (isInitialCallback) {
-      isInitialCallback = false;
+    const wasVisible = isLastMessageVisible;
+    isLastMessageVisible = entries[entries.length - 1].isIntersecting;
 
-      if (skipVisibleLastMessage && isIntersecting) {
-        return;
-      }
-    }
+    const skip = isInitialCallback && skipVisibleLastMessage;
+    isInitialCallback = false;
 
-    if (isIntersecting) {
-      observer!.disconnect();
-      observer = undefined;
-
-      queryNewMessagesCount(listViewId, conversationId);
+    if (isLastMessageVisible && !wasVisible && !skip) {
+      checkForNewMessages();
     }
   });
   observer.observe(lastMessage);
@@ -247,8 +253,15 @@ export function setup(listViewId: string, conversationId: number): void {
 
   getItemsElement(listViewId).addEventListener("list-view:items-loaded", () => {
     hideNotice();
-    observeLastMessage(listViewId, conversationId, true);
+    observeLastMessage(listViewId, true);
   });
 
-  observeLastMessage(listViewId, conversationId);
+  // Messages may have been written while the page was in the background.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && isLastMessageVisible) {
+      checkForNewMessages();
+    }
+  });
+
+  observeLastMessage(listViewId);
 }
