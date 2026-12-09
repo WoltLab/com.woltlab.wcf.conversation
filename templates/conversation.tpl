@@ -133,4 +133,6 @@
 	</script>
 {/if}
 
+{event name='javascriptInclude'}
+
 {include file='footer'}
