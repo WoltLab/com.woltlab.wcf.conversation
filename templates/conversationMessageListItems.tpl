@@ -39,10 +39,6 @@
 				{hascontent}
 					<div class="messageListView__item__badges">
 						{content}
-							{if $view->isNewMessage($message)}
-								<span class="badge newMessageBadge">{lang}wcf.message.new{/lang}</span>
-							{/if}
-
 							{event name='badges'}
 						{/content}
 					</div>
