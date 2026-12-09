@@ -164,11 +164,11 @@
 		<item name="wcf.conversation.label.assignLabels"><![CDATA[Assign Label]]></item>
 	</category>
 	<category name="wcf.conversation.log">
-		<item name="wcf.conversation.log.conversation.open"><![CDATA[Opened the conversation again.]]></item>
-		<item name="wcf.conversation.log.conversation.close"><![CDATA[Closed the conversation for new replies.]]></item>
-		<item name="wcf.conversation.log.conversation.leave"><![CDATA[Left the conversation.]]></item>
-		<item name="wcf.conversation.log.conversation.addParticipants"><![CDATA[Added the following participants: {implode from=$additionalData[participants] item=participant}<a href="{link controller='User' id=$participant[userID] title=$participant[username]}{/link}" class="userLink" data-object-id="{$participant[userID]}">{$participant[username]}</a>{/implode}.]]></item>
-		<item name="wcf.conversation.log.conversation.removeParticipant"><![CDATA[Removed a participant: <a href="{link controller='User' id=$additionalData[userID] title=$additionalData[username]}{/link}" class="userLink" data-object-id="{$additionalData[userID]}">{$additionalData[username]}</a>.]]></item>
+		<item name="wcf.conversation.log.conversation.open"><![CDATA[<strong>{$author}</strong> opened the conversation again.]]></item>
+		<item name="wcf.conversation.log.conversation.close"><![CDATA[<strong>{$author}</strong> closed the conversation for new replies.]]></item>
+		<item name="wcf.conversation.log.conversation.leave"><![CDATA[<strong>{$author}</strong> left the conversation.]]></item>
+		<item name="wcf.conversation.log.conversation.addParticipants"><![CDATA[<strong>{$author}</strong> added the following participants: {implode from=$additionalData[participants] item=participant}<a href="{link controller='User' id=$participant[userID] title=$participant[username]}{/link}" class="userLink" data-object-id="{$participant[userID]}">{$participant[username]}</a>{/implode}.]]></item>
+		<item name="wcf.conversation.log.conversation.removeParticipant"><![CDATA[<strong>{$author}</strong> removed a participant: <a href="{link controller='User' id=$additionalData[userID] title=$additionalData[username]}{/link}" class="userLink" data-object-id="{$additionalData[userID]}">{$additionalData[username]}</a>.]]></item>
 	</category>
 	<category name="wcf.acp.dataImport">
 		<item name="wcf.acp.dataImport.data.com.woltlab.wcf.conversation"><![CDATA[Conversations]]></item>

@@ -41,7 +41,10 @@ class ViewableConversationModificationLog extends DatabaseObjectDecorator implem
     {
         return WCF::getLanguage()->getDynamicVariable(
             'wcf.conversation.log.conversation.' . $this->action,
-            ['additionalData' => $this->additionalData]
+            [
+                'additionalData' => $this->additionalData,
+                'author' => $this->username,
+            ]
         );
     }
 
