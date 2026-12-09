@@ -87,6 +87,14 @@
 		<item name="wcf.conversation.message"><![CDATA[Nachricht]]></item>
 		<item name="wcf.conversation.message.button.add"><![CDATA[Antworten]]></item>
 		<item name="wcf.conversation.message.edit"><![CDATA[Nachricht bearbeiten]]></item>
+		<item name="wcf.conversation.message.accessibleName"><![CDATA[Nachricht von {$message->username}]]></item>
+		<item name="wcf.conversation.message.accessibleName.number"><![CDATA[Nachricht #{#$messageNumber} von {$message->username}]]></item>
+		<item name="wcf.conversation.message.conversationAuthor"><![CDATA[Ersteller der Konversation]]></item>
+		<item name="wcf.conversation.message.listView.newMessages"><![CDATA[Neue Nachrichten]]></item>
+		<item name="wcf.conversation.message.newMessages"><![CDATA[{literal}{if $newMessagesCount == 1}Eine neue Nachricht{else}{#$newMessagesCount} neue Nachrichten{/if} laden{/literal}]]></item>
+		<item name="wcf.conversation.message.newMessages.nextPage"><![CDATA[{if $count == 1}Eine weitere Nachricht{else}{#$count} weitere Nachrichten{/if} anzeigen (nächste Seite)]]></item>
+		<item name="wcf.conversation.message.quickReply.discard.confirmMessage"><![CDATA[{if LANGUAGE_USE_INFORMAL_VARIANT}Möchtest du deine{else}Möchten Sie Ihre{/if} Antwort wirklich verwerfen?]]></item>
+		<item name="wcf.conversation.message.quickReply.discard.confirmMessage.description"><![CDATA[Der Text, der zwischengespeicherte Entwurf und hochgeladene Dateianhänge werden gelöscht.]]></item>
 		<item name="wcf.conversation.noConversations"><![CDATA[Es wurden keine Konversationen gefunden.]]></item>
 		<item name="wcf.conversation.noMoreItems"><![CDATA[Keine aktuellen Konversationen]]></item>
 		<item name="wcf.conversation.participantCanInvite"><![CDATA[Teilnehmer können weitere Teilnehmer hinzufügen]]></item>

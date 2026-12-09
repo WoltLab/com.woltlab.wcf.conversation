@@ -47,3 +47,18 @@
 .conversationList__item__otherParticipant {
 	transform: translateX(20px);
 }
+
+/* message list view */
+.conversationMessageListView > woltlab-core-notice {
+	/* The list view spaces its children. */
+	margin-top: 0;
+}
+
+.conversationMessageListView__modificationLog__author {
+	@include wcfFontBold;
+}
+
+.conversationMessageListView__newMessages {
+	margin-top: 20px;
+	text-align: center;
+}
