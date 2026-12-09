@@ -49,21 +49,6 @@
 }
 
 /* message list view */
-.conversationMessageListView > woltlab-core-notice {
-	/* The list view spaces its children. */
-	margin-top: 0;
-}
-
-/* Shown above the hidden list view if no message is visible to the active user. */
-.conversationMessageListView--empty {
-	margin-bottom: 20px;
-
-	/* The block replaces the generic notice of the empty list view until it is removed. */
-	~ .listView > woltlab-core-notice[id$="_noItemsNotice"] {
-		display: none;
-	}
-}
-
 .conversationMessageListView__newMessages {
 	margin-top: 20px;
 	text-align: center;

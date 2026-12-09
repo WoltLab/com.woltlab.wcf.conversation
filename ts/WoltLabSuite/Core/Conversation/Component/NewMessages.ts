@@ -6,11 +6,10 @@
  * The active page is rendered again, the messages that are already shown are
  * kept and everything after the last of them is replaced with the freshly
  * rendered tail. Besides the messages, the list contains modification log
- * entries, the separator of the new messages and the notice that later
- * messages are hidden. The entries of the log that followed the last message
- * and the notice are rendered again as part of the tail, which keeps the
- * message numbers and the log entries consistent without touching the
- * messages the user interacts with.
+ * entries and the separator of the new messages. The entries of the log that
+ * followed the last message are rendered again as part of the tail, which
+ * keeps the message numbers and the log entries consistent without touching
+ * the messages the user interacts with.
  *
  * @author Marcel Werk
  * @copyright 2001-2026 WoltLab GmbH
@@ -117,8 +116,8 @@ function insertNewItems(items: HTMLElement, template: string): boolean {
     });
   }
 
-  // Removes the trailing modification log entries and the notice about the
-  // hidden later messages, both are part of the new nodes again.
+  // Removes the trailing modification log entries, they are part of the new
+  // nodes again.
   while (lastMessage.nextSibling !== null) {
     lastMessage.nextSibling.remove();
   }

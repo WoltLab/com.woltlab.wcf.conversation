@@ -307,46 +307,6 @@ final class ConversationMessageListView extends AbstractListView
     }
 
     /**
-     * Returns true if the notice that the messages written before the active
-     * user joined the conversation are hidden is shown above the messages.
-     */
-    public function showPreviousMessagesNotice(): bool
-    {
-        if ($this->getObjectIDFilter() !== null) {
-            return false;
-        }
-
-        // Initializes the object list, which clamps the page number to the last page.
-        $this->getObjectList();
-
-        $conversation = $this->getConversation();
-
-        return $this->getPageNo() === 1
-            && $conversation !== null
-            && $this->getJoinedAt($conversation) > 0;
-    }
-
-    /**
-     * Returns true if the notice that the messages written after the active
-     * user was removed from the conversation are hidden is shown below the messages.
-     */
-    public function showNextMessagesNotice(): bool
-    {
-        if ($this->getObjectIDFilter() !== null) {
-            return false;
-        }
-
-        // Initializes the object list, which clamps the page number to the last page.
-        $this->getObjectList();
-
-        $conversation = $this->getConversation();
-
-        return $this->getPageNo() >= $this->countPages()
-            && $conversation !== null
-            && $this->getLeftAt($conversation) > 0;
-    }
-
-    /**
      * Returns the time after which every message in this list view has been
      * written, which is right before the active user joined the conversation,
      * or `0` if they can see all messages.
@@ -590,8 +550,8 @@ final class ConversationMessageListView extends AbstractListView
      * created between the first message on the active page and the first
      * message on the next page. The entries on the first page start when the
      * active user joined the conversation, the entries on the last page end
-     * when the active user left the conversation. Without any messages, all
-     * entries of this period are loaded.
+     * when the active user left the conversation. Without any messages, no
+     * entries are loaded.
      *
      * Only the actions of participants that are visible to the active user
      * are shown.
@@ -615,42 +575,39 @@ final class ConversationMessageListView extends AbstractListView
         }
 
         $items = $this->getItems();
+        if ($items === []) {
+            return null;
+        }
+
+        $firstMessage = \reset($items);
+        $lastMessage = \end($items);
+
+        $startTime = $firstMessage->time;
+        $joinedAt = $this->getJoinedAt($conversation);
+        if ($this->getPageNo() === 1 && $joinedAt > 0) {
+            $startTime = $joinedAt;
+        }
+
         $leftAt = $this->getLeftAt($conversation);
         $endTime = $leftAt > 0 ? $leftAt : \TIME_NOW;
 
+        // The log ends right before the first message of the next page,
+        // matching the `time, messageID` sorting of the message list.
+        $nextCondition = clone $this->getObjectList()->getConditionBuilder();
+        $nextCondition->add(
+            '(conversation_message.time > ? OR (conversation_message.time = ? AND conversation_message.messageID > ?))',
+            [$lastMessage->time, $lastMessage->time, $lastMessage->messageID]
+        );
+
         $modificationLogList = new ConversationLogModificationLogList($conversation->conversationID);
-        if ($items === []) {
-            $modificationLogList->getConditionBuilder()->add(
-                "modification_log.time BETWEEN ? AND ?",
-                [$this->getJoinedAt($conversation), $endTime]
-            );
-        } else {
-            $firstMessage = \reset($items);
-            $lastMessage = \end($items);
-
-            $startTime = $firstMessage->time;
-            $joinedAt = $this->getJoinedAt($conversation);
-            if ($this->getPageNo() === 1 && $joinedAt > 0) {
-                $startTime = $joinedAt;
-            }
-
-            // The log ends right before the first message of the next page,
-            // matching the `time, messageID` sorting of the message list.
-            $nextCondition = clone $this->getObjectList()->getConditionBuilder();
-            $nextCondition->add(
-                '(conversation_message.time > ? OR (conversation_message.time = ? AND conversation_message.messageID > ?))',
-                [$lastMessage->time, $lastMessage->time, $lastMessage->messageID]
-            );
-
-            $modificationLogList->getConditionBuilder()->add(
-                "modification_log.time BETWEEN ? AND COALESCE((
-                    SELECT  MIN(conversation_message.time) - 1
-                    FROM    wcf1_conversation_message conversation_message
-                    {$nextCondition}
-                ), ?)",
-                [$startTime, ...$nextCondition->getParameters(), $endTime]
-            );
-        }
+        $modificationLogList->getConditionBuilder()->add(
+            "modification_log.time BETWEEN ? AND COALESCE((
+                SELECT  MIN(conversation_message.time) - 1
+                FROM    wcf1_conversation_message conversation_message
+                {$nextCondition}
+            ), ?)",
+            [$startTime, ...$nextCondition->getParameters(), $endTime]
+        );
         $modificationLogList->getConditionBuilder()->add('modification_log.userID IN (?)', [$userIDs]);
         $modificationLogList->sqlOrderBy = 'modification_log.time ASC, modification_log.logID ASC';
         $modificationLogList->readObjects();
