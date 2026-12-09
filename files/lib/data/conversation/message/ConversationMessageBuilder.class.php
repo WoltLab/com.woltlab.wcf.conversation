@@ -27,10 +27,26 @@ final class ConversationMessageBuilder extends DatabaseObjectBuilder
 
     public private(set) Conversation $conversation;
 
+    /**
+     * Sets the conversation of the message. A new message is assigned to the
+     * conversation, an existing message must already belong to it, the
+     * conversation is only provided as context in that case.
+     *
+     * @throws \InvalidArgumentException if the existing message belongs to a different conversation
+     */
     public function setConversation(Conversation $conversation): static
     {
+        if ($this->existingObject === null) {
+            $this->properties['conversationID'] = $conversation->conversationID;
+        } elseif ($this->existingObject->conversationID !== $conversation->conversationID) {
+            throw new \InvalidArgumentException(\sprintf(
+                "The message '%d' does not belong to the conversation '%d'.",
+                $this->existingObject->messageID,
+                $conversation->conversationID
+            ));
+        }
+
         $this->conversation = $conversation;
-        $this->properties['conversationID'] = $conversation->conversationID;
 
         return $this;
     }
