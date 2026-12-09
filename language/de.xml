@@ -86,7 +86,14 @@
 		<item name="wcf.conversation.leave.title"><![CDATA[Teilnahme verwalten]]></item>
 		<item name="wcf.conversation.message"><![CDATA[Nachricht]]></item>
 		<item name="wcf.conversation.message.button.add"><![CDATA[Antworten]]></item>
-		<item name="wcf.conversation.message.edit"><![CDATA[Nachricht bearbeiten]]></item>
+		<item name="wcf.conversation.message.accessibleName"><![CDATA[Nachricht von {$message->username}]]></item>
+		<item name="wcf.conversation.message.accessibleName.number"><![CDATA[Nachricht #{#$messageNumber} von {$message->username}]]></item>
+		<item name="wcf.conversation.message.conversationAuthor"><![CDATA[Ersteller der Konversation]]></item>
+		<item name="wcf.conversation.message.listView.newMessages"><![CDATA[Neue Nachrichten]]></item>
+		<item name="wcf.conversation.message.newMessages"><![CDATA[{literal}{if $newMessagesCount == 1}Eine neue Nachricht{else}{#$newMessagesCount} neue Nachrichten{/if} laden{/literal}]]></item>
+		<item name="wcf.conversation.message.newMessages.nextPage"><![CDATA[{if $count == 1}Eine weitere Nachricht{else}{#$count} weitere Nachrichten{/if} anzeigen (nächste Seite)]]></item>
+		<item name="wcf.conversation.message.quickReply.discard.confirmMessage"><![CDATA[{if LANGUAGE_USE_INFORMAL_VARIANT}Möchtest du deine{else}Möchten Sie Ihre{/if} Antwort wirklich verwerfen?]]></item>
+		<item name="wcf.conversation.message.quickReply.discard.confirmMessage.description"><![CDATA[Der Text, der zwischengespeicherte Entwurf und hochgeladene Dateianhänge werden gelöscht.]]></item>
 		<item name="wcf.conversation.noConversations"><![CDATA[Es wurden keine Konversationen gefunden.]]></item>
 		<item name="wcf.conversation.noMoreItems"><![CDATA[Keine aktuellen Konversationen]]></item>
 		<item name="wcf.conversation.participantCanInvite"><![CDATA[Teilnehmer können weitere Teilnehmer hinzufügen]]></item>
@@ -106,7 +113,6 @@
 		<item name="wcf.conversation.quota.description"><![CDATA[{#$conversationCount/$maxConversationCount*100}% belegt ({#$conversationCount} von {#$maxConversationCount})]]></item>
 		<item name="wcf.conversation.replies"><![CDATA[Antworten]]></item>
 		<item name="wcf.conversation.replies.count"><![CDATA[{plural value=$replies 1='1 Antwort' other='# Antworten'}]]></item>
-		<item name="wcf.conversation.reply"><![CDATA[Auf diese Konversation antworten…]]></item>
 		<item name="wcf.conversation.showAll"><![CDATA[Alle Konversationen anzeigen]]></item>
 		<item name="wcf.conversation.gotoLastPost"><![CDATA[Zur letzten Nachricht springen]]></item>
 		<item name="wcf.conversation.searchConversations"><![CDATA[Konversationen durchsuchen]]></item>
@@ -116,7 +122,6 @@
 		<item name="wcf.conversation.message.editNote"><![CDATA[{$message->username} hat diese Nachricht {#$message->editCount} Mal editiert, zuletzt: {time time=$message->lastEditTime}.]]></item>
 		<item name="wcf.conversation.noParticipantsWarning"><![CDATA[{if LANGUAGE_USE_INFORMAL_VARIANT}Du bist{else}Sie sind{/if} dabei, auf eine Konversation ohne weitere Teilnehmer zu antworten. Alle anderen Teilnehmer haben diese Konversation verlassen. Niemand wird {if LANGUAGE_USE_INFORMAL_VARIANT}deine{else}Ihre{/if} Nachricht lesen!]]></item>
 		<item name="wcf.conversation.invisibleParticipantWarning"><![CDATA[{if LANGUAGE_USE_INFORMAL_VARIANT}Du nimmst{else}Sie nehmen{/if} gegenwärtig an dieser Konversation als unsichtbarer Teilnehmer teil. Sobald {if LANGUAGE_USE_INFORMAL_VARIANT}du eine Antwort verfasst{else}Sie eine Antwort verfassen{/if}, wird diese für alle sichtbar sein und {if LANGUAGE_USE_INFORMAL_VARIANT}du bist{else}Sie sind{/if} nicht länger für andere Teilnehmer unsichtbar.]]></item>
-		<item name="wcf.conversation.message.permalink"><![CDATA[Permalink zur {#$startIndex}. Nachricht]]></item>
 		<item name="wcf.conversation.visibility"><![CDATA[Leseberechtigung]]></item>
 		<item name="wcf.conversation.visibility.all"><![CDATA[Alle Nachrichten]]></item>
 		<item name="wcf.conversation.visibility.all.description"><![CDATA[Es werden alle Nachrichten angezeigt, auch jene die vor dem Beitritt zu dieser Konversation verfasst wurden.]]></item>
@@ -159,11 +164,11 @@
 		<item name="wcf.conversation.label.assignLabels"><![CDATA[Label zuweisen]]></item>
 	</category>
 	<category name="wcf.conversation.log">
-		<item name="wcf.conversation.log.conversation.open"><![CDATA[Hat die Konversation wieder geöffnet.]]></item>
-		<item name="wcf.conversation.log.conversation.close"><![CDATA[Hat die Konversation für neue Nachrichten geschlossen.]]></item>
-		<item name="wcf.conversation.log.conversation.leave"><![CDATA[Hat die Konversation verlassen.]]></item>
-		<item name="wcf.conversation.log.conversation.addParticipants"><![CDATA[Hat folgende Teilnehmer hinzugefügt: {implode from=$additionalData[participants] item=participant}<a href="{link controller='User' id=$participant[userID] title=$participant[username]}{/link}" class="userLink" data-object-id="{$participant[userID]}">{$participant[username]}</a>{/implode}]]></item>
-		<item name="wcf.conversation.log.conversation.removeParticipant"><![CDATA[Hat folgenden Teilnehmer entfernt: <a href="{link controller='User' id=$additionalData[userID] title=$additionalData[username]}{/link}" class="userLink" data-object-id="{$additionalData[userID]}">{$additionalData[username]}</a>]]></item>
+		<item name="wcf.conversation.log.conversation.open"><![CDATA[<strong>{$author}</strong> hat die Konversation wieder geöffnet.]]></item>
+		<item name="wcf.conversation.log.conversation.close"><![CDATA[<strong>{$author}</strong> hat die Konversation für neue Nachrichten geschlossen.]]></item>
+		<item name="wcf.conversation.log.conversation.leave"><![CDATA[<strong>{$author}</strong> hat die Konversation verlassen.]]></item>
+		<item name="wcf.conversation.log.conversation.addParticipants"><![CDATA[<strong>{$author}</strong> hat folgende Teilnehmer hinzugefügt: {implode from=$additionalData[participants] item=participant}<a href="{link controller='User' id=$participant[userID] title=$participant[username]}{/link}" class="userLink" data-object-id="{$participant[userID]}">{$participant[username]}</a>{/implode}.]]></item>
+		<item name="wcf.conversation.log.conversation.removeParticipant"><![CDATA[<strong>{$author}</strong> hat folgenden Teilnehmer entfernt: <a href="{link controller='User' id=$additionalData[userID] title=$additionalData[username]}{/link}" class="userLink" data-object-id="{$additionalData[userID]}">{$additionalData[username]}</a>.]]></item>
 	</category>
 	<category name="wcf.acp.dataImport">
 		<item name="wcf.acp.dataImport.data.com.woltlab.wcf.conversation"><![CDATA[Konversationen]]></item>
@@ -223,8 +228,11 @@
 	<item name="wcf.conversation.label.management.edit.description"/>
 	<item name="wcf.conversation.label.management.existingLabels"/>
 	<item name="wcf.conversation.markAsRead.doubleClick"/>
+	<item name="wcf.conversation.message.edit"/>
+	<item name="wcf.conversation.message.permalink"/>
 	<item name="wcf.conversation.ownPosts"/>
 	<item name="wcf.conversation.participants.description"/>
 	<item name="wcf.conversation.participants.other"/>
+	<item name="wcf.conversation.reply"/>
 </delete>
 </language>

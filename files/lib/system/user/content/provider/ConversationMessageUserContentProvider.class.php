@@ -2,6 +2,7 @@
 
 namespace wcf\system\user\content\provider;
 
+use wcf\command\conversation\message\DeleteConversationMessages;
 use wcf\data\conversation\message\ConversationMessage;
 use wcf\data\conversation\message\ConversationMessageList;
 
@@ -23,5 +24,19 @@ class ConversationMessageUserContentProvider extends AbstractDatabaseUserContent
     public static function getDatabaseObjectClass()
     {
         return ConversationMessage::class;
+    }
+
+    #[\Override]
+    public function deleteContent(array $objectIDs)
+    {
+        if ($objectIDs === []) {
+            return;
+        }
+
+        $messageList = new ConversationMessageList();
+        $messageList->setObjectIDs($objectIDs);
+        $messageList->readObjects();
+
+        new DeleteConversationMessages(\array_values($messageList->getObjects()))();
     }
 }

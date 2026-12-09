@@ -5,6 +5,7 @@ namespace wcf\data\modification\log;
 use wcf\data\DatabaseObjectDecorator;
 use wcf\data\user\UserProfile;
 use wcf\system\cache\runtime\UserProfileRuntimeCache;
+use wcf\system\style\FontAwesomeIcon;
 use wcf\system\WCF;
 
 /**
@@ -40,8 +41,28 @@ class ViewableConversationModificationLog extends DatabaseObjectDecorator implem
     {
         return WCF::getLanguage()->getDynamicVariable(
             'wcf.conversation.log.conversation.' . $this->action,
-            ['additionalData' => $this->additionalData]
+            [
+                'additionalData' => $this->additionalData,
+                'author' => $this->username,
+            ]
         );
+    }
+
+    /**
+     * Returns the icon that represents the action of this log entry.
+     *
+     * @since 6.3
+     */
+    public function getIcon(): FontAwesomeIcon
+    {
+        return FontAwesomeIcon::fromValues(match ($this->action) {
+            'addParticipants' => 'user-plus',
+            'close' => 'lock',
+            'leave' => 'right-from-bracket',
+            'open' => 'lock-open',
+            'removeParticipant' => 'user-minus',
+            default => 'pencil',
+        });
     }
 
     /**

@@ -8,6 +8,6 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@woltlab/d.ts": "https://github.com/WoltLab/d.ts.git#b57b0c5e6ea6e0179df0c2fee791863c928b8578"
+    "@woltlab/d.ts": "https://github.com/WoltLab/d.ts.git#763235f8c384652c91095d706aebd99039f6e06f"
   }
 }

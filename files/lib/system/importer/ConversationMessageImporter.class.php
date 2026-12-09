@@ -3,7 +3,7 @@
 namespace wcf\system\importer;
 
 use wcf\data\conversation\message\ConversationMessage;
-use wcf\data\conversation\message\ConversationMessageEditor;
+use wcf\data\conversation\message\ConversationMessageBuilder;
 
 /**
  * Imports conversation messages.
@@ -22,22 +22,42 @@ class ConversationMessageImporter extends AbstractImporter
     #[\Override]
     public function import(mixed $oldID, array $data, array $additionalData = [])
     {
-        $data['conversationID'] = ImportHandler::getInstance()
+        $conversationID = ImportHandler::getInstance()
             ->getNewID('com.woltlab.wcf.conversation', $data['conversationID']);
-        if ($data['conversationID'] === null) {
+        if ($conversationID === null) {
             return 0;
         }
-        $data['userID'] = ImportHandler::getInstance()->getNewID('com.woltlab.wcf.user', $data['userID']);
+
+        $builder = ConversationMessageBuilder::forCreate()
+            ->setConversationID($conversationID)
+            ->setUserID(ImportHandler::getInstance()->getNewID('com.woltlab.wcf.user', $data['userID']))
+            ->setUsername((string)($data['username'] ?? ''))
+            ->setMessage((string)($data['message'] ?? ''))
+            ->setTime((int)($data['time'] ?? 0));
 
         // check existing message
         if (\ctype_digit((string)$oldID)) {
             $existingMessage = new ConversationMessage($oldID);
             if ($existingMessage->isNil()) {
-                $data['messageID'] = $oldID;
+                $builder->setID((int)$oldID);
             }
         }
 
-        $message = ConversationMessageEditor::create($data);
+        $handledColumns = ['messageID', 'conversationID', 'userID', 'username', 'message', 'time'];
+        foreach ($data as $key => $value) {
+            if (\in_array($key, $handledColumns, true)) {
+                continue;
+            }
+            if (\is_bool($value)) {
+                $value = (int)$value;
+            } elseif ($value !== null && !\is_string($value) && !\is_int($value) && !\is_float($value)) {
+                continue;
+            }
+
+            $builder->setCustomProperty($key, $value);
+        }
+
+        $message = $builder->create();
 
         ImportHandler::getInstance()->saveNewID('com.woltlab.wcf.conversation.message', $oldID, $message->messageID);
 

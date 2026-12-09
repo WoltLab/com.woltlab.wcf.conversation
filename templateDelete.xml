@@ -6,7 +6,11 @@
 		<template>conversationLabelAssignment</template>
 		<template>conversationLabelManagement</template>
 		<template>conversationLeave</template>
+		<template>conversationMessageInlineEditor</template>
+		<template>conversationMessageList</template>
+		<template>conversationMessageListLog</template>
 		<template>conversationMessagePreview</template>
+		<template>conversationQuickReply</template>
 		<template>userCard_buttons_conversationButton</template>
 	</delete>
 </data>

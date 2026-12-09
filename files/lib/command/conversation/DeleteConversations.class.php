@@ -2,8 +2,8 @@
 
 namespace wcf\command\conversation;
 
+use wcf\command\conversation\message\DeleteConversationMessages;
 use wcf\data\conversation\ConversationBuilder;
-use wcf\data\conversation\message\ConversationMessageAction;
 use wcf\data\conversation\message\ConversationMessageList;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\log\modification\ConversationModificationLogHandler;
@@ -80,12 +80,13 @@ final class DeleteConversations
     {
         $messageList = new ConversationMessageList();
         $messageList->getConditionBuilder()->add('conversation_message.conversationID IN (?)', [$conversationIDs]);
-        $messageList->readObjectIDs();
+        $messageList->readObjects();
 
-        if ($messageList->getObjectIDs() === []) {
-            return;
-        }
-
-        new ConversationMessageAction($messageList->getObjectIDs(), 'delete')->executeAction();
+        // The conversations are deleted afterwards, rebuilding them would
+        // only cause them to be deleted a second time.
+        new DeleteConversationMessages(
+            \array_values($messageList->getObjects()),
+            updateConversations: false
+        )();
     }
 }

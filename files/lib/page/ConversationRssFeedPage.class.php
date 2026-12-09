@@ -14,7 +14,7 @@ use wcf\system\WCF;
  * @copyright   2001-2024 WoltLab GmbH
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
-class ConversationRssFeedPage extends AbstractRssFeedPage
+final class ConversationRssFeedPage extends AbstractRssFeedPage
 {
     /**
      * @inheritDoc
@@ -24,7 +24,7 @@ class ConversationRssFeedPage extends AbstractRssFeedPage
     protected UserConversationList $conversations;
 
     #[\Override]
-    public function readData()
+    public function readData(): void
     {
         parent::readData();
 

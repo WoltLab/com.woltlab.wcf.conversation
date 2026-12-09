@@ -43,7 +43,7 @@ final class ConversationListPage extends AbstractListViewPage
     public int $outboxCount = 0;
 
     #[\Override]
-    public function readParameters()
+    public function readParameters(): void
     {
         parent::readParameters();
 
@@ -56,7 +56,7 @@ final class ConversationListPage extends AbstractListViewPage
     }
 
     #[\Override]
-    public function readData()
+    public function readData(): void
     {
         parent::readData();
 
@@ -72,7 +72,7 @@ final class ConversationListPage extends AbstractListViewPage
     }
 
     #[\Override]
-    public function assignVariables()
+    public function assignVariables(): void
     {
         parent::assignVariables();
 

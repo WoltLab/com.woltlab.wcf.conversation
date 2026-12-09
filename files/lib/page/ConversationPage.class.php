@@ -3,27 +3,20 @@
 namespace wcf\page;
 
 use Laminas\Diactoros\Response\RedirectResponse;
-use wcf\command\conversation\MarkConversationAsRead;
 use wcf\data\conversation\Conversation;
 use wcf\data\conversation\ConversationParticipantList;
-use wcf\data\conversation\label\ConversationLabelList;
 use wcf\data\conversation\message\ConversationMessage;
-use wcf\data\conversation\message\ConversationMessageList;
-use wcf\data\modification\log\ConversationLogModificationLogList;
-use wcf\data\smiley\SmileyCache;
-use wcf\data\user\UserProfile;
-use wcf\system\attachment\AttachmentHandler;
-use wcf\system\bbcode\BBCodeHandler;
 use wcf\system\cache\runtime\ConversationRuntimeCache;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
+use wcf\system\form\builder\ConversationQuickReplyForm;
+use wcf\system\form\builder\Psr15BuilderForm;
 use wcf\system\interaction\StandaloneInteractionContextMenuComponent;
 use wcf\system\interaction\user\ConversationInteractions;
-use wcf\system\message\quote\MessageQuoteManager;
+use wcf\system\listView\user\ConversationMessageListView;
 use wcf\system\page\PageLocationManager;
 use wcf\system\page\ParentPageLocation;
 use wcf\system\request\LinkHandler;
-use wcf\system\user\signature\SignatureCache;
 use wcf\system\WCF;
 
 /**
@@ -33,27 +26,10 @@ use wcf\system\WCF;
  * @copyright   2001-2026 WoltLab GmbH
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  *
- * @extends MultipleLinkPage<ConversationMessageList>
+ * @extends AbstractListViewPage<ConversationMessageListView>
  */
-class ConversationPage extends MultipleLinkPage
+final class ConversationPage extends AbstractListViewPage
 {
-    /**
-     * @inheritDoc
-     */
-    public $itemsPerPage = \CONVERSATION_MESSAGES_PER_PAGE;
-
-    public $sortField = 'conversation_message.time';
-
-    /**
-     * @inheritDoc
-     */
-    public $sortOrder = 'ASC';
-
-    /**
-     * @inheritDoc
-     */
-    public $objectListClassName = ConversationMessageList::class;
-
     /**
      * @inheritDoc
      */
@@ -69,51 +45,20 @@ class ConversationPage extends MultipleLinkPage
      */
     public $neededPermissions = ['user.conversation.canUseConversation'];
 
-    /**
-     * conversation id
-     * @var int
-     */
-    public $conversationID = 0;
+    public int $conversationID = 0;
 
-    /**
-     * viewable conversation object
-     * @var Conversation
-     */
-    public $conversation;
+    public Conversation $conversation;
 
-    /**
-     * conversation label list
-     * @var ConversationLabelList
-     * @deprecated 6.2 No longer in use.
-     */
-    public $labelList;
+    public int $messageID = 0;
 
-    /**
-     * message id
-     * @var int
-     */
-    public $messageID = 0;
+    public ?ConversationMessage $message = null;
 
-    /**
-     * conversation message object
-     * @var ConversationMessage
-     */
-    public $message;
+    public ConversationParticipantList $participantList;
 
-    /**
-     * modification log list object
-     * @var ConversationLogModificationLogList
-     */
-    public $modificationLogList;
-
-    /**
-     * list of participants
-     * @var ConversationParticipantList
-     */
-    public $participantList;
+    public ?Psr15BuilderForm $quickReplyForm = null;
 
     #[\Override]
-    public function readParameters()
+    public function readParameters(): void
     {
         parent::readParameters();
 
@@ -131,65 +76,43 @@ class ConversationPage extends MultipleLinkPage
             $this->conversationID = $this->message->conversationID;
         }
 
-        $this->conversation = ConversationRuntimeCache::getInstance()->getObject($this->conversationID);
-        if ($this->conversation === null) {
+        $conversation = ConversationRuntimeCache::getInstance()->getObject($this->conversationID);
+        if ($conversation === null) {
             throw new IllegalLinkException();
         }
-        if (!$this->conversation->canRead()) {
+        if (!$conversation->canRead()) {
             throw new PermissionDeniedException();
         }
 
-        if ($this->conversation->getFirstMessage() === null) {
+        if ($conversation->getFirstMessage() === null) {
             throw new IllegalLinkException();
         }
 
-        // messages per page
-        if ((int)WCF::getUser()->conversationMessagesPerPage !== 0) {
-            $this->itemsPerPage = WCF::getUser()->conversationMessagesPerPage;
-        }
-
-        $this->canonicalURL = LinkHandler::getInstance()->getControllerLink(ConversationPage::class, [
-            'object' => $this->conversation,
-        ], ($this->pageNo !== 0 ? 'pageNo=' . $this->pageNo : ''));
+        $this->conversation = $conversation;
     }
 
     #[\Override]
-    protected function initObjectList()
+    public function readData(): void
     {
-        parent::initObjectList();
+        // The jumps are handled after `show()` has checked the permissions of
+        // the page.
+        $response = match ($this->action) {
+            'lastPost' => $this->goToLastPost(),
+            'firstNew' => $this->goToFirstNewPost(),
+            default => null,
+        };
+        if ($response !== null) {
+            $this->setPsr7Response($response);
 
-        $this->objectList->getConditionBuilder()
-            ->add('conversation_message.conversationID = ?', [$this->conversation->conversationID]);
-
-        // handle visibility filter
-        if ($this->conversation->joinedAt > 0) {
-            $this->objectList->getConditionBuilder()
-                ->add('conversation_message.time >= ?', [$this->conversation->joinedAt]);
-        }
-        if ($this->conversation->leftAt > 0) {
-            $this->objectList->getConditionBuilder()
-                ->add('conversation_message.time <= ?', [$this->conversation->leftAt]);
+            return;
         }
 
-        // handle jump to
-        if ($this->action === 'lastPost') {
-            $this->maybeSetPsr7Response(
-                $this->goToLastPost()
-            );
+        // The canonical URL has already been derived from the requested page
+        // number, a link to a message is not redirected to its page.
+        if ($this->message !== null) {
+            $this->pageNo = $this->createListView()->getPageNoOfMessage($this->message);
         }
-        if ($this->action === 'firstNew') {
-            $this->maybeSetPsr7Response(
-                $this->goToFirstNewPost()
-            );
-        }
-        if ($this->messageID !== 0) {
-            $this->goToPost();
-        }
-    }
 
-    #[\Override]
-    public function readData()
-    {
         parent::readData();
 
         // add breadcrumbs
@@ -206,20 +129,10 @@ class ConversationPage extends MultipleLinkPage
         }
         PageLocationManager::getInstance()->addParentLocation('com.woltlab.wcf.conversation.ConversationList');
 
-        // update last visit time count
-        if (
-            $this->conversation->isNew()
-            && (
-                $this->objectList->getMaxTime() > $this->conversation->lastVisitTime
-                || ($this->conversation->joinedAt !== null && \count($this->objectList) === 0)
-            )
-        ) {
-            $visitTime = $this->objectList->getMaxTime();
-            if ($visitTime === $this->conversation->lastPostTime) {
-                $visitTime = \TIME_NOW;
-            }
-            new MarkConversationAsRead($this->conversation, WCF::getUser(), $visitTime)();
-        }
+        // The conversation must be marked as read before the header is
+        // rendered, which shows the number of unread conversations and
+        // notifications. The new messages are determined before.
+        $this->listView->markAsRead();
 
         // get participants
         $this->participantList = new ConversationParticipantList(
@@ -229,115 +142,22 @@ class ConversationPage extends MultipleLinkPage
         );
         $this->participantList->readObjects();
 
-        // init quote objects
-        $messageIDs = [];
-        foreach ($this->objectList as $message) {
-            $messageIDs[] = $message->messageID;
+        if ($this->conversation->canReply()) {
+            $this->quickReplyForm = ConversationQuickReplyForm::create($this->conversation);
         }
-        MessageQuoteManager::getInstance()->initObjects('com.woltlab.wcf.conversation.message', $messageIDs);
-
-        $userIDs = [];
-        foreach ($this->objectList as $message) {
-            if ($message->userID !== null) {
-                $userIDs[] = $message->userID;
-            }
-        }
-        $userIDs = \array_unique($userIDs);
-
-        if (\MODULE_USER_SIGNATURE === 1) {
-            if ($userIDs !== []) {
-                SignatureCache::getInstance()->cacheUserSignature($userIDs);
-            }
-        }
-
-        // set attachment permissions
-        if ($this->objectList->getAttachments() !== null) {
-            $this->objectList->getAttachments()->setPermissions([
-                'canDownload' => true,
-                'canViewPreview' => true,
-            ]);
-        }
-
-        // get timeframe for modifications
-        $this->objectList->rewind();
-        $startTime = ($this->conversation->joinedAt ?: $this->objectList->current()->time);
-        $endTime = ($this->conversation->leftAt ?: \TIME_NOW);
-
-        $count = \count($this->objectList);
-        if ($count > 1) {
-            $this->objectList->seek($count - 1);
-            if ($this->objectList->current()->time < $this->conversation->lastPostTime) {
-                $sql = "SELECT      time
-                        FROM        wcf1_conversation_message
-                        WHERE       conversationID = ?
-                                AND time > ?
-                        ORDER BY    time";
-                $statement = WCF::getDB()->prepare($sql, 1);
-                $statement->execute([$this->conversationID, $this->objectList->current()->time]);
-                $endTime = \min($endTime, $statement->fetchSingleColumn() - 1);
-            }
-        }
-        $this->objectList->rewind();
-
-        // get visible participants
-        $visibleParticipantIDs = [];
-        foreach ($this->participantList as $participant) {
-            if ($participant->isInvisible === 0 || WCF::getUser()->userID === $this->conversation->userID) {
-                $visibleParticipantIDs[] = $participant->userID;
-            }
-        }
-
-        // Drafts do not store their participants in conversation_to_user.
-        if ($this->conversation->isDraft === 1) {
-            $visibleParticipantIDs[] = $this->conversation->userID;
-        }
-
-        // load modification log entries
-        $this->modificationLogList = new ConversationLogModificationLogList($this->conversation->conversationID);
-        $this->modificationLogList->getConditionBuilder()
-            ->add("modification_log.time BETWEEN ? AND ?", [$startTime, $endTime]);
-        $this->modificationLogList->getConditionBuilder()->add(
-            "modification_log.userID IN (?)",
-            [$visibleParticipantIDs]
-        );
-
-        $this->modificationLogList->readObjects();
     }
 
     #[\Override]
-    public function assignVariables()
+    public function assignVariables(): void
     {
         parent::assignVariables();
 
-        MessageQuoteManager::getInstance()->assignVariables();
-
-        $identifier = WCF::getUser()->userID;
-        if ($identifier === 0) {
-            // Bind the tmpHash to the current session to make it unguessable.
-            $identifier = WCF::getSession()->sessionID;
-        }
-
-        $tmpHash = \sha1(\implode("\0", [
-            // Use class name + conversation ID to match the autosave scoping.
-            self::class,
-            $this->conversation->conversationID,
-            $identifier,
-        ]));
-        $attachmentHandler = new AttachmentHandler('com.woltlab.wcf.conversation.message', 0, $tmpHash, 0);
-
         WCF::getTPL()->assign([
-            'attachmentHandler' => $attachmentHandler,
-            'attachmentObjectID' => 0,
-            'attachmentObjectType' => 'com.woltlab.wcf.conversation.message',
-            'attachmentParentObjectID' => 0,
-            'tmpHash' => $tmpHash,
-            'attachmentList' => $this->objectList->getAttachments(),
-            'modificationLogList' => $this->modificationLogList,
-            'sortOrder' => $this->sortOrder,
             'conversation' => $this->conversation,
             'conversationID' => $this->conversationID,
             'participants' => $this->participantList->getObjects(),
-            'defaultSmilies' => SmileyCache::getInstance()->getCategorySmilies(),
+            'pageNo' => $this->listView->getPageNo(),
+            'quickReplyForm' => $this->quickReplyForm,
             'interactionContextMenu' => StandaloneInteractionContextMenuComponent::forContentInteractionButton(
                 new ConversationInteractions(),
                 $this->conversation,
@@ -346,88 +166,61 @@ class ConversationPage extends MultipleLinkPage
                 "core/conversations/{$this->conversationID}/content-header-title"
             ),
         ]);
-
-        BBCodeHandler::getInstance()->setDisallowedBBCodes(\explode(
-            ',',
-            WCF::getSession()->getPermission('user.message.disallowedBBCodes')
-        ));
     }
 
-    /**
-     * Calculates the position of a specific post in this conversation.
-     *
-     * @return void
-     */
-    protected function goToPost()
+    #[\Override]
+    protected function createListView(): ConversationMessageListView
     {
-        $conditionBuilder = clone $this->objectList->getConditionBuilder();
-        $conditionBuilder->add('time ' . ($this->sortOrder === 'ASC' ? '<=' : '>=') . ' ?', [$this->message->time]);
+        return new ConversationMessageListView($this->conversation->conversationID);
+    }
 
-        $sql = "SELECT  COUNT(*) AS messages
-                FROM    wcf1_conversation_message conversation_message
-                " . $conditionBuilder;
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute($conditionBuilder->getParameters());
-        $row = $statement->fetchArray();
-        $this->pageNo = \intval(\ceil($row['messages'] / $this->itemsPerPage));
+    #[\Override]
+    protected function getBaseUrlParameters(): array
+    {
+        return [
+            'object' => $this->conversation,
+        ];
     }
 
     /**
-     * Gets the id of the last post in this conversation and forwards the user to this post.
+     * Forwards the user to the last message of the conversation that is
+     * visible to them. Returns `null` if there is no such message.
      */
     protected function goToLastPost(): ?RedirectResponse
     {
-        $sql = "SELECT      conversation_message.messageID
-                FROM        wcf1_conversation_message conversation_message
-                " . $this->objectList->getConditionBuilder() . "
-                ORDER BY    time " . ($this->sortOrder === 'ASC' ? 'DESC' : 'ASC');
-        $statement = WCF::getDB()->prepare($sql, 1);
-        $statement->execute($this->objectList->getConditionBuilder()->getParameters());
-        $row = $statement->fetchArray();
-        if ($row === false) {
+        $messageID = $this->createListView()->getLastMessageID();
+        if ($messageID === null) {
             return null;
         }
 
-        return new RedirectResponse(
-            LinkHandler::getInstance()->getControllerLink(
-                ConversationPage::class,
-                [
-                    'encodeTitle' => true,
-                    'object' => $this->conversation,
-                    'messageID' => $row['messageID'],
-                ]
-            ) . '#message' . $row['messageID']
-        );
+        return $this->getMessageRedirect($messageID);
     }
 
     /**
-     * Forwards the user to the first new message in this conversation.
+     * Forwards the user to the first message that was written after their
+     * last visit, falls back to the last message if there is none.
      */
     protected function goToFirstNewPost(): ?RedirectResponse
     {
-        $conditionBuilder = clone $this->objectList->getConditionBuilder();
-        $conditionBuilder->add('time > ?', [$this->conversation->lastVisitTime]);
-
-        $sql = "SELECT      conversation_message.messageID
-                FROM        wcf1_conversation_message conversation_message
-                " . $conditionBuilder . "
-                ORDER BY    time ASC";
-        $statement = WCF::getDB()->prepare($sql, 1);
-        $statement->execute($conditionBuilder->getParameters());
-        $row = $statement->fetchArray();
-        if ($row === false) {
+        // Drafts have no visit time, the last message is shown.
+        $lastVisitTime = $this->conversation->lastVisitTime;
+        $messageID = $lastVisitTime !== null
+            ? $this->createListView()->getFirstMessageIDAfter($lastVisitTime)
+            : null;
+        if ($messageID === null) {
             return $this->goToLastPost();
         }
 
+        return $this->getMessageRedirect($messageID);
+    }
+
+    private function getMessageRedirect(int $messageID): RedirectResponse
+    {
         return new RedirectResponse(
-            LinkHandler::getInstance()->getControllerLink(
-                ConversationPage::class,
-                [
-                    'encodeTitle' => true,
-                    'object' => $this->conversation,
-                    'messageID' => $row['messageID'],
-                ]
-            ) . '#message' . $row['messageID']
+            LinkHandler::getInstance()->getControllerLink(self::class, [
+                'object' => $this->conversation,
+                'messageID' => $messageID,
+            ], '#message' . $messageID)
         );
     }
 }

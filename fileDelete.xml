@@ -6,7 +6,9 @@
 		<file>js/WCF.Conversation.tiny.min.js</file>
 		<file>js/WoltLabSuite/Core/Conversation/Ui/MarkAllAsRead.js</file>
 		<file>js/WoltLabSuite/Core/Conversation/Ui/MarkAsRead.js</file>
+		<file>js/WoltLabSuite/Core/Conversation/Ui/Message/InlineEditor.js</file>
 		<file>js/WoltLabSuite/Core/Conversation/Ui/Message/Quote.js</file>
+		<file>js/WoltLabSuite/Core/Conversation/Ui/Message/Reply.js</file>
 		<file>js/WoltLabSuite/Core/Conversation/Ui/Object/Action/RemoveParticipant.js</file>
 		<file>js/WoltLabSuite/Core/Conversation/Ui/Participant/Add.js</file>
 		<file>js/WoltLabSuite/Core/Conversation/Ui/Subject/Editor.js</file>

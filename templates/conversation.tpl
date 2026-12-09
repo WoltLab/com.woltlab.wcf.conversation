@@ -7,14 +7,14 @@
 		</div>
 
 		{include file='conversationContentHeaderTitle'}
-		
+
 		{hascontent}
 			<nav class="contentHeaderNavigation">
 				<ul>
 					{content}
-						{if $conversation->canReply()}
+						{if $quickReplyForm !== null}
 							<li class="jsOnly">
-								<button type="button" class="button buttonPrimary jsQuickReply">
+								<button type="button" class="button buttonPrimary conversationQuickReplyButton">
 									{icon name='reply'}
 									<span>{lang}wcf.conversation.message.button.add{/lang}</span>
 								</button>
@@ -28,10 +28,6 @@
 	</header>
 {/capture}
 
-{capture assign='contentInteractionPagination'}
-	{pages print=true assign=pagesLinks controller='Conversation' object=$conversation link="pageNo=%d"}
-{/capture}
-
 {capture assign='contentInteractionButtons'}
 	<div class="conversation contentInteractionButton">
 		{unsafe:$interactionContextMenu->render()}
@@ -43,64 +39,98 @@
 {if !$conversation->isDraft}
 	<section class="section">
 		<h2 class="sectionTitle">{lang}wcf.conversation.participants{/lang}</h2>
-		
+
 		{include file='conversationParticipantList'}
 	</section>
 {/if}
 
-<div class="section">
-	<ul class="messageList">
-		{if $pageNo == 1 && !$conversation->joinedAt|empty}
-			<li><woltlab-core-notice type="info">{lang}wcf.conversation.visibility.previousMessages{/lang}</woltlab-core-notice></li>
-		{/if}
-		{include file='conversationMessageList'}
-		{hascontent}
-			<li class="messageListPagination">
-				{content}{@$pagesLinks}{/content}
-			</li>
-		{/hascontent}
-		{if $conversation->canReply()}{include file='conversationQuickReply'}{/if}
-		{if $pageNo == $pages && !$conversation->leftAt|empty}
-			<li><woltlab-core-notice type="info">{lang}wcf.conversation.visibility.nextMessages{/lang}</woltlab-core-notice></li>
-		{/if}
-	</ul>
+{if $conversation->joinedAt}
+	<woltlab-core-notice type="info">{lang}wcf.conversation.visibility.previousMessages{/lang}</woltlab-core-notice>
+{/if}
+
+<div class="{$listView->getContainerCssClassName()}">
+	{unsafe:$listView->render()}
 </div>
 
-<script data-relocate="true">
-	{if $conversation->canReply()}
-		require(['WoltLabSuite/Core/Conversation/Ui/Message/Reply'], function({ Reply }) {
-			new Reply({
-				ajax: {
-					className: 'wcf\\data\\conversation\\message\\ConversationMessageAction'
-				},
-			});
+{if $conversation->leftAt}
+	<woltlab-core-notice type="info">{lang}wcf.conversation.visibility.nextMessages{/lang}</woltlab-core-notice>
+{/if}
+
+{if !$conversation->leftAt}
+	<div class="conversationMessageListView__newMessages" id="conversationNewMessages" hidden>
+		<button type="button" class="button buttonPrimary"></button>
+	</div>
+
+	<script data-relocate="true">
+		require(['WoltLabSuite/Core/Conversation/Component/NewMessages'], ({ setup }) => {
+			{jsphrase name='wcf.conversation.message.newMessages'}
+
+			setup(
+				'{unsafe:$listView->getID()|encodeJS}',
+				{$conversation->conversationID},
+				{$listView->getReferenceTimeForNewMessages()}
+			);
 		});
-	{/if}
+	</script>
+{/if}
 
+<script data-relocate="true">
 	require([
-		'WoltLabSuite/Core/Conversation/Ui/Message/InlineEditor',
 		'WoltLabSuite/Core/Component/Quote/Message',
-		'WoltLabSuite/Core/Api/Conversations/GetParticipantList',
-	], ({ UiConversationMessageInlineEditor }, { registerContainer }, { getParticipantList }) => {
-		new UiConversationMessageInlineEditor({$conversation->conversationID});
+		'WoltLabSuite/Core/Conversation/Component/ParticipantList',
+	], ({ registerContainer }, { reloadParticipantList }) => {
+		registerContainer('.listView__item.messageListView__item', '.messageListView__item__message', 'com.woltlab.wcf.conversation.message');
 
-		registerContainer(".message", ".messageBody", "com.woltlab.wcf.conversation.message");
-
+		// The container is missing if no interactions are available.
 		const contextMenu = document.getElementById('{unsafe:$interactionContextMenu->getContainerID()|encodeJS}');
-		contextMenu.addEventListener('interaction:invalidate', () => reloadConversationParticipantList());
-		contextMenu.addEventListener('interaction:invalidate-all', () => reloadConversationParticipantList());
+		contextMenu?.addEventListener('interaction:invalidate', () => reloadConversation());
+		contextMenu?.addEventListener('interaction:invalidate-all', () => reloadConversation());
 
-		function reloadConversationParticipantList() {
-			void getParticipantList({$conversation->conversationID}).then((response) => {
-				if (!response.ok) {
-					return;
-				}
+		function reloadConversation() {
+			void reloadParticipantList({$conversation->conversationID});
 
-				const participantList = document.querySelector('.conversationParticipantList');
-				participantList.outerHTML = response.value;
-			});
+			// The interactions can create modification log entries, which are part of the message list.
+			document.getElementById('{unsafe:$listView->getID()|encodeJS}_items').dispatchEvent(new CustomEvent('interaction:invalidate-all'));
 		}
 	});
 </script>
+
+{if $quickReplyForm !== null}
+	{assign var='quickReplyUserProfile' value=$__wcf->getUserProfileHandler()->getUserProfile()}
+	<section class="messageListView__item conversationQuickReply" id="conversationQuickReplyContainer">
+		{include file='messageListViewSidebar' userProfile=$quickReplyUserProfile isReply=true}
+
+		<div class="messageListView__item__main">
+			{if !$conversation->isDraft}
+				{if !$conversation->hasOtherParticipants()}
+					<woltlab-core-notice type="warning">{lang}wcf.conversation.noParticipantsWarning{/lang}</woltlab-core-notice>
+				{/if}
+				{if $participants[$__wcf->user->userID]->isInvisible}
+					<woltlab-core-notice type="warning" class="conversationQuickReply__invisibleParticipantWarning">{lang}wcf.conversation.invisibleParticipantWarning{/lang}</woltlab-core-notice>
+				{/if}
+			{/if}
+
+			<div id="conversationQuickReplyForm">
+				{unsafe:$quickReplyForm->getHtml()}
+			</div>
+		</div>
+	</section>
+
+	{capture assign='quickReplyEndpoint'}{link controller='ConversationQuickReply' id=$conversation->conversationID encode=false}{/link}{/capture}
+	<script data-relocate="true">
+		require(['WoltLabSuite/Core/Conversation/Component/QuickReply'], ({ setup }) => {
+			{jsphrase name='wcf.conversation.message.quickReply.discard.confirmMessage'}
+			{jsphrase name='wcf.conversation.message.quickReply.discard.confirmMessage.description'}
+
+			setup(
+				document.getElementById('conversationQuickReplyForm'),
+				'{unsafe:$quickReplyForm->getId()|encodeJS}',
+				'{unsafe:$listView->getID()|encodeJS}',
+				'{unsafe:$quickReplyEndpoint|encodeJS}',
+				{$conversation->conversationID}
+			);
+		});
+	</script>
+{/if}
 
 {include file='footer'}
