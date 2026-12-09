@@ -63,13 +63,7 @@ final class ConversationMessageInteractions extends AbstractInteractionProvider
             },
             new Divider(),
             new QuoteInteraction('com.woltlab.wcf.conversation.message'),
-            new ReportInteraction(
-                'com.woltlab.wcf.conversation.message',
-                isAvailableCallback: static function (ConversationMessage $message): bool {
-                    return $message->userID !== WCF::getUser()->userID
-                        && WCF::getSession()->hasPermission('user.profile.canReportContent');
-                }
-            ),
+            new ReportInteraction('com.woltlab.wcf.conversation.message'),
         ]);
 
         EventHandler::getInstance()->fire(
