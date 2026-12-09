@@ -2,7 +2,9 @@
 
 namespace wcf\data\conversation\message;
 
+use wcf\data\conversation\Conversation;
 use wcf\data\DatabaseObjectBuilder;
+use wcf\data\user\User;
 use wcf\system\attachment\AttachmentHandler;
 use wcf\system\html\input\HtmlInputProcessor;
 use wcf\system\message\embedded\object\MessageEmbeddedObjectManager;
@@ -23,9 +25,27 @@ final class ConversationMessageBuilder extends DatabaseObjectBuilder
 
     public private(set) HtmlInputProcessor $htmlInputProcessor;
 
+    public private(set) Conversation $conversation;
+
+    public function setConversation(Conversation $conversation): static
+    {
+        $this->conversation = $conversation;
+        $this->properties['conversationID'] = $conversation->conversationID;
+
+        return $this;
+    }
+
     public function setConversationID(int $conversationID): static
     {
         $this->properties['conversationID'] = $conversationID;
+
+        return $this;
+    }
+
+    public function setUser(User $user): static
+    {
+        $this->properties['userID'] = $user->userID;
+        $this->properties['username'] = $user->username;
 
         return $this;
     }
