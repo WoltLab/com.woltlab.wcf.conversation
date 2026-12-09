@@ -29,6 +29,7 @@ define(["require", "exports", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/D
     let isLastMessageVisible = false;
     let nextPageNo = undefined;
     let context = undefined;
+    let referenceTime = 0;
     function getItemsElement(listViewId) {
         return document.getElementById(`${listViewId}_items`);
     }
@@ -45,8 +46,13 @@ define(["require", "exports", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/D
     function getLastMessage(items) {
         return Array.from(items.querySelectorAll(":scope > .listView__item")).pop();
     }
+    /**
+     * Returns the time after which messages are new, which is the time of the
+     * last message that is shown. Without any messages, the reference time
+     * provided by the page is used instead.
+     */
     function getLastMessageTime(items) {
-        let lastMessageTime = 0;
+        let lastMessageTime = referenceTime;
         items.querySelectorAll(":scope > .listView__item[data-time]").forEach((message) => {
             lastMessageTime = Math.max(lastMessageTime, parseInt(message.dataset.time, 10));
         });
@@ -137,7 +143,7 @@ define(["require", "exports", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/D
         const items = getItemsElement(listViewId);
         const lastMessageTime = getLastMessageTime(items);
         if (lastMessageTime === 0) {
-            // No message is shown, the new messages cannot be appended.
+            // No message is shown and there is no reference time.
             return;
         }
         const result = await (0, GetNewMessagesCount_1.getNewMessagesCount)(conversationId, lastMessageTime);
@@ -177,8 +183,11 @@ define(["require", "exports", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/D
         if (!isLastPage(listViewId)) {
             return;
         }
-        const lastMessage = getLastMessage(getItemsElement(listViewId));
-        if (lastMessage === undefined) {
+        // The list view is hidden while it is empty, the empty list as a whole
+        // takes the role of the last message then.
+        const items = getItemsElement(listViewId);
+        const lastMessage = getLastMessage(items) ?? (referenceTime > 0 ? items.closest(".listView") : null);
+        if (!lastMessage) {
             return;
         }
         let isInitialCallback = true;
@@ -193,8 +202,13 @@ define(["require", "exports", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/D
         });
         observer.observe(lastMessage);
     }
-    function setup(listViewId, conversationId) {
+    /**
+     * Sets up the check for new messages. The reference time is used while no
+     * message is shown, the messages written after it are new.
+     */
+    function setup(listViewId, conversationId, lastMessageReferenceTime = 0) {
         context = { listViewId, conversationId };
+        referenceTime = lastMessageReferenceTime;
         notice = document.getElementById("conversationNewMessages");
         const load = (0, PromiseMutex_1.promiseMutex)(() => loadNewMessages(listViewId, conversationId));
         notice?.querySelector("button").addEventListener("click", () => {

@@ -54,6 +54,11 @@
 	margin-top: 0;
 }
 
+/* Shown above the hidden list view if no message is visible to the active user. */
+.conversationMessageListView--empty {
+	margin-bottom: 20px;
+}
+
 .conversationMessageListView__modificationLog__author {
 	@include wcfFontBold;
 }

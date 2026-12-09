@@ -45,6 +45,19 @@
 {/if}
 
 <div class="{$listView->getContainerCssClassName()}">
+	{if !$listView->countItems()}
+		{* The list view is hidden without any messages, which happens if the active user joined the conversation after the last message was written. *}
+		<div class="messageListView conversationMessageListView conversationMessageListView--empty" id="conversationMessageListViewEmpty">
+			{if $listView->showPreviousMessagesNotice()}
+				<woltlab-core-notice type="info" class="conversationMessageListView__visibilityNotice">{lang}wcf.conversation.visibility.previousMessages{/lang}</woltlab-core-notice>
+			{/if}
+			{include file='conversationMessageListItemsModificationLog' modificationLogEntries=$listView->getTrailingModificationLogEntries()}
+			{if $listView->showNextMessagesNotice()}
+				<woltlab-core-notice type="info" class="conversationMessageListView__visibilityNotice">{lang}wcf.conversation.visibility.nextMessages{/lang}</woltlab-core-notice>
+			{/if}
+		</div>
+	{/if}
+
 	{unsafe:$listView->render()}
 </div>
 
@@ -57,7 +70,11 @@
 		require(['WoltLabSuite/Core/Conversation/Component/NewMessages'], ({ setup }) => {
 			{jsphrase name='wcf.conversation.message.newMessages'}
 
-			setup('{unsafe:$listView->getID()|encodeJS}', {$conversation->conversationID});
+			setup(
+				'{unsafe:$listView->getID()|encodeJS}',
+				{$conversation->conversationID},
+				{$listView->getReferenceTimeForNewMessages()}
+			);
 		});
 	</script>
 {/if}
@@ -79,6 +96,18 @@
 
 			// The interactions can create modification log entries, which are part of the message list.
 			document.getElementById('{unsafe:$listView->getID()|encodeJS}_items').dispatchEvent(new CustomEvent('interaction:invalidate-all'));
+		}
+
+		// The list view takes over once it contains messages, e.g. after new
+		// messages have been loaded.
+		const emptyListView = document.getElementById('conversationMessageListViewEmpty');
+		if (emptyListView !== null) {
+			const items = document.getElementById('{unsafe:$listView->getID()|encodeJS}_items');
+			items.addEventListener('list-view:items-loaded', () => {
+				if (!items.hidden) {
+					emptyListView.remove();
+				}
+			});
 		}
 	});
 </script>

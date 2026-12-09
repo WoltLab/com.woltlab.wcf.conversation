@@ -32,6 +32,7 @@ let observer: IntersectionObserver | undefined = undefined;
 let isLastMessageVisible = false;
 let nextPageNo: number | undefined = undefined;
 let context: { listViewId: string; conversationId: number } | undefined = undefined;
+let referenceTime = 0;
 
 function getItemsElement(listViewId: string): HTMLElement {
   return document.getElementById(`${listViewId}_items`)!;
@@ -54,8 +55,13 @@ function getLastMessage(items: HTMLElement): HTMLElement | undefined {
   return Array.from(items.querySelectorAll<HTMLElement>(":scope > .listView__item")).pop();
 }
 
+/**
+ * Returns the time after which messages are new, which is the time of the
+ * last message that is shown. Without any messages, the reference time
+ * provided by the page is used instead.
+ */
 function getLastMessageTime(items: HTMLElement): number {
-  let lastMessageTime = 0;
+  let lastMessageTime = referenceTime;
   items.querySelectorAll<HTMLElement>(":scope > .listView__item[data-time]").forEach((message) => {
     lastMessageTime = Math.max(lastMessageTime, parseInt(message.dataset.time!, 10));
   });
@@ -167,7 +173,7 @@ const queryNewMessagesCount = promiseMutex(async (listViewId: string, conversati
   const items = getItemsElement(listViewId);
   const lastMessageTime = getLastMessageTime(items);
   if (lastMessageTime === 0) {
-    // No message is shown, the new messages cannot be appended.
+    // No message is shown and there is no reference time.
     return;
   }
 
@@ -215,8 +221,11 @@ function observeLastMessage(listViewId: string, skipVisibleLastMessage = false):
     return;
   }
 
-  const lastMessage = getLastMessage(getItemsElement(listViewId));
-  if (lastMessage === undefined) {
+  // The list view is hidden while it is empty, the empty list as a whole
+  // takes the role of the last message then.
+  const items = getItemsElement(listViewId);
+  const lastMessage = getLastMessage(items) ?? (referenceTime > 0 ? items.closest(".listView") : null);
+  if (!lastMessage) {
     return;
   }
 
@@ -235,8 +244,13 @@ function observeLastMessage(listViewId: string, skipVisibleLastMessage = false):
   observer.observe(lastMessage);
 }
 
-export function setup(listViewId: string, conversationId: number): void {
+/**
+ * Sets up the check for new messages. The reference time is used while no
+ * message is shown, the messages written after it are new.
+ */
+export function setup(listViewId: string, conversationId: number, lastMessageReferenceTime = 0): void {
   context = { listViewId, conversationId };
+  referenceTime = lastMessageReferenceTime;
   notice = document.getElementById("conversationNewMessages");
 
   const load = promiseMutex(() => loadNewMessages(listViewId, conversationId));

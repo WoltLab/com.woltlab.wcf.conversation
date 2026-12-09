@@ -1,6 +1,8 @@
 {assign var='messageNumber' value=$view->getMessageNumberOffset()}
 {assign var='conversation' value=$view->getConversation()}
-{if $view->showPreviousMessagesNotice()}
+{* Without any messages, the list is hidden and the page shows the notices and the log entries instead. *}
+{assign var='hasItems' value=$view->getItems()|count}
+{if $hasItems && $view->showPreviousMessagesNotice()}
 	<woltlab-core-notice type="info" class="conversationMessageListView__visibilityNotice">{lang}wcf.conversation.visibility.previousMessages{/lang}</woltlab-core-notice>
 {/if}
 {foreach from=$view->getItems() item='message'}
@@ -105,7 +107,9 @@
 		</div>
 	</article>
 {/foreach}
-{include file='conversationMessageListItemsModificationLog' modificationLogEntries=$view->getTrailingModificationLogEntries()}
-{if $view->showNextMessagesNotice()}
-	<woltlab-core-notice type="info" class="conversationMessageListView__visibilityNotice">{lang}wcf.conversation.visibility.nextMessages{/lang}</woltlab-core-notice>
+{if $hasItems}
+	{include file='conversationMessageListItemsModificationLog' modificationLogEntries=$view->getTrailingModificationLogEntries()}
+	{if $view->showNextMessagesNotice()}
+		<woltlab-core-notice type="info" class="conversationMessageListView__visibilityNotice">{lang}wcf.conversation.visibility.nextMessages{/lang}</woltlab-core-notice>
+	{/if}
 {/if}
