@@ -102,17 +102,19 @@ final class ConversationMessageListView extends AbstractListView
         );
 
         // Participants only see the messages that were written while they
-        // participated. Drafts have no participants, both values are `null`.
-        if (($conversation->joinedAt ?? 0) > 0) {
+        // participated.
+        $joinedAt = $this->getJoinedAt($conversation);
+        if ($joinedAt > 0) {
             $objectList->getConditionBuilder()->add(
                 'conversation_message.time >= ?',
-                [$conversation->joinedAt]
+                [$joinedAt]
             );
         }
-        if (($conversation->leftAt ?? 0) > 0) {
+        $leftAt = $this->getLeftAt($conversation);
+        if ($leftAt > 0) {
             $objectList->getConditionBuilder()->add(
                 'conversation_message.time <= ?',
-                [$conversation->leftAt]
+                [$leftAt]
             );
         }
 
@@ -307,8 +309,11 @@ final class ConversationMessageListView extends AbstractListView
         // Initializes the object list, which clamps the page number to the last page.
         $this->getObjectList();
 
+        $conversation = $this->getConversation();
+
         return $this->getPageNo() === 1
-            && ($this->getConversation()->joinedAt ?? 0) > 0;
+            && $conversation !== null
+            && $this->getJoinedAt($conversation) > 0;
     }
 
     /**
@@ -324,8 +329,11 @@ final class ConversationMessageListView extends AbstractListView
         // Initializes the object list, which clamps the page number to the last page.
         $this->getObjectList();
 
+        $conversation = $this->getConversation();
+
         return $this->getPageNo() >= $this->countPages()
-            && ($this->getConversation()->leftAt ?? 0) > 0;
+            && $conversation !== null
+            && $this->getLeftAt($conversation) > 0;
     }
 
     /**
@@ -477,7 +485,11 @@ final class ConversationMessageListView extends AbstractListView
     private function getVisitTime(): int
     {
         if (!isset($this->visitTime)) {
-            $this->visitTime = $this->getConversation()->lastVisitTime ?? 0;
+            $conversation = $this->getConversation();
+
+            // `??` must not be applied to the property, see `getJoinedAt()`.
+            $lastVisitTime = $conversation?->lastVisitTime;
+            $this->visitTime = $lastVisitTime ?? 0;
         }
 
         return $this->visitTime;
@@ -500,6 +512,36 @@ final class ConversationMessageListView extends AbstractListView
         }
 
         return 0;
+    }
+
+    /**
+     * Returns the time at which the active user joined the conversation or
+     * `0` if they can see the messages written before. Drafts have no
+     * participants, the value is `0` for them.
+     *
+     * The data of the participant is loaded on demand by `Conversation::__get()`.
+     * It must be read as a regular property, `isset()`, `empty()` and `??`
+     * rely on `__isset()`, which does not know about this data.
+     */
+    private function getJoinedAt(Conversation $conversation): int
+    {
+        $joinedAt = $conversation->joinedAt;
+
+        return $joinedAt ?? 0;
+    }
+
+    /**
+     * Returns the time at which the active user left the conversation or
+     * `0` if they are still participating. Drafts have no participants,
+     * the value is `0` for them.
+     *
+     * @see self::getJoinedAt()
+     */
+    private function getLeftAt(Conversation $conversation): int
+    {
+        $leftAt = $conversation->leftAt;
+
+        return $leftAt ?? 0;
     }
 
     private function getModificationLogList(): ?ConversationLogModificationLogList
@@ -544,11 +586,13 @@ final class ConversationMessageListView extends AbstractListView
         $lastMessage = \end($items);
 
         $startTime = $firstMessage->time;
-        if ($this->getPageNo() === 1 && ($conversation->joinedAt ?? 0) > 0) {
-            $startTime = $conversation->joinedAt;
+        $joinedAt = $this->getJoinedAt($conversation);
+        if ($this->getPageNo() === 1 && $joinedAt > 0) {
+            $startTime = $joinedAt;
         }
 
-        $endTime = ($conversation->leftAt ?? 0) > 0 ? $conversation->leftAt : \TIME_NOW;
+        $leftAt = $this->getLeftAt($conversation);
+        $endTime = $leftAt > 0 ? $leftAt : \TIME_NOW;
 
         // The log ends right before the first message of the next page,
         // matching the `time, messageID` sorting of the message list.

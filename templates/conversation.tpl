@@ -48,7 +48,7 @@
 	{unsafe:$listView->render()}
 </div>
 
-{if $conversation->leftAt|empty}
+{if !$conversation->leftAt}
 	<div class="conversationMessageListView__newMessages" id="conversationNewMessages" hidden>
 		<button type="button" class="button buttonPrimary"></button>
 	</div>
