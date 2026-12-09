@@ -3,7 +3,7 @@
 namespace wcf\system\importer;
 
 use wcf\data\conversation\message\ConversationMessage;
-use wcf\data\conversation\message\ConversationMessageEditor;
+use wcf\data\conversation\message\ConversationMessageBuilder;
 use wcf\data\object\type\ObjectTypeCache;
 
 /**
@@ -37,10 +37,9 @@ class ConversationAttachmentImporter extends AbstractAttachmentImporter
             $messageObj = new ConversationMessage($data['objectID']);
 
             if (($newMessage = $this->fixEmbeddedAttachments($messageObj->message, $oldID, $attachmentID)) !== false) {
-                $editor = new ConversationMessageEditor($messageObj);
-                $editor->update([
-                    'message' => $newMessage,
-                ]);
+                ConversationMessageBuilder::forUpdate($messageObj)
+                    ->setMessage($newMessage)
+                    ->update();
             }
         }
 

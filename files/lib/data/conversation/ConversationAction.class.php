@@ -3,8 +3,10 @@
 namespace wcf\data\conversation;
 
 use wcf\command\conversation\MarkAllConversationsAsRead;
+use wcf\command\conversation\message\DeleteConversationMessages;
 use wcf\data\AbstractDatabaseObjectAction;
-use wcf\data\conversation\message\ConversationMessageAction;
+use wcf\data\conversation\message\ConversationMessage;
+use wcf\data\conversation\message\ConversationMessageBuilder;
 use wcf\data\conversation\message\ConversationMessageList;
 use wcf\data\IVisitableObjectAction;
 use wcf\data\user\UserProfile;
@@ -17,12 +19,14 @@ use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
 use wcf\system\log\modification\ConversationModificationLogHandler;
 use wcf\system\request\LinkHandler;
+use wcf\system\search\SearchIndexManager;
 use wcf\system\style\FontAwesomeIcon;
 use wcf\system\user\notification\object\ConversationUserNotificationObject;
 use wcf\system\user\notification\UserNotificationHandler;
 use wcf\system\user\storage\UserStorageHandler;
 use wcf\system\WCF;
 use wcf\util\StringUtil;
+use wcf\util\UserUtil;
 
 /**
  * Executes conversation-related actions.
@@ -111,24 +115,11 @@ class ConversationAction extends AbstractDatabaseObjectAction implements IVisita
         }
 
         // create message
-        $messageData = $this->parameters['messageData'] ?? [];
-        $messageData['conversationID'] = $conversation->conversationID;
-        $messageData['time'] = $this->parameters['data']['time'];
-        $messageData['userID'] = $this->parameters['data']['userID'];
-        $messageData['username'] = $this->parameters['data']['username'];
-
-        $messageAction = new ConversationMessageAction([], 'create', [
-            'data' => $messageData,
-            'conversation' => $conversation,
-            'isFirstPost' => true,
-            'attachmentHandler' => $this->parameters['message_attachmentHandler'] ?? null,
-            'htmlInputProcessor' => $this->parameters['message_htmlInputProcessor'] ?? null,
-        ]);
-        $resultValues = $messageAction->executeAction();
+        $message = $this->createFirstMessage($conversation);
 
         // update first message id
         $conversationEditor->update([
-            'firstMessageID' => $resultValues['returnValues']->messageID,
+            'firstMessageID' => $message->messageID,
         ]);
 
         if (!$conversation->isDraft) {
@@ -149,15 +140,91 @@ class ConversationAction extends AbstractDatabaseObjectAction implements IVisita
         return new Conversation($conversation->conversationID);
     }
 
+    /**
+     * Creates the first message of a newly created conversation.
+     */
+    private function createFirstMessage(Conversation $conversation): ConversationMessage
+    {
+        $messageData = $this->parameters['messageData'] ?? [];
+
+        $builder = ConversationMessageBuilder::forCreate()
+            ->setConversationID($conversation->conversationID)
+            ->setTime($this->parameters['data']['time'])
+            ->setUserID($this->parameters['data']['userID'])
+            ->setUsername($this->parameters['data']['username']);
+
+        if (isset($messageData['message'])) {
+            $builder->setMessage($messageData['message']);
+        }
+        if (isset($messageData['attachments'])) {
+            $builder->setAttachments($messageData['attachments']);
+        }
+        if (isset($this->parameters['message_htmlInputProcessor'])) {
+            $builder->setHtmlInputProcessor($this->parameters['message_htmlInputProcessor']);
+        }
+        if (isset($this->parameters['message_attachmentHandler'])) {
+            $builder->setAttachmentHandler($this->parameters['message_attachmentHandler']);
+        }
+        $builder->setEnableHtml((bool)($messageData['enableHtml'] ?? true));
+
+        if (\LOG_IP_ADDRESS === 1) {
+            $builder->setIpAddress($messageData['ipAddress'] ?? UserUtil::getIpAddress());
+        }
+
+        $handledColumns = [
+            'conversationID',
+            'time',
+            'userID',
+            'username',
+            'message',
+            'attachments',
+            'enableHtml',
+            'ipAddress',
+        ];
+        foreach ($messageData as $key => $value) {
+            if (\in_array($key, $handledColumns, true)) {
+                continue;
+            }
+            if (\is_bool($value)) {
+                $value = (int)$value;
+            }
+
+            $builder->setCustomProperty($key, $value);
+        }
+
+        $message = $builder->create();
+
+        UserStorageHandler::getInstance()->reset($conversation->getParticipantIDs(), 'unreadConversationCount');
+
+        SearchIndexManager::getInstance()->set(
+            'com.woltlab.wcf.conversation.message',
+            $message->messageID,
+            $message->message,
+            $conversation->subject,
+            $message->time,
+            $message->userID,
+            $message->username
+        );
+
+        return $message;
+    }
+
     #[\Override]
     public function delete()
     {
         // deletes messages
-        $messageList = new ConversationMessageList();
-        $messageList->getConditionBuilder()->add('conversation_message.conversationID IN (?)', [$this->objectIDs]);
-        $messageList->readObjectIDs();
-        $action = new ConversationMessageAction($messageList->getObjectIDs(), 'delete');
-        $action->executeAction();
+        if ($this->objectIDs !== []) {
+            $messageList = new ConversationMessageList();
+            $messageList->getConditionBuilder()->add('conversation_message.conversationID IN (?)', [$this->objectIDs]);
+            $messageList->readObjects();
+
+            // The conversations are deleted below, rebuilding them would delete
+            // them prematurely.
+            new DeleteConversationMessages(
+                \array_values($messageList->getObjects()),
+                updateConversations: false
+            )();
+        }
 
         // get the list of participants in order to reset the 'unread conversation'-counter
         $participantIDs = [];
@@ -213,17 +280,11 @@ class ConversationAction extends AbstractDatabaseObjectAction implements IVisita
         parent::update();
 
         if (isset($this->parameters['messageData'])) {
-            $messageIDs = [];
             foreach ($this->getObjects() as $conversation) {
-                $messageIDs[] = $conversation->getFirstMessage()->messageID;
-            }
-
-            if ($messageIDs !== []) {
-                new ConversationMessageAction(
-                    $messageIDs,
-                    'update',
-                    $this->parameters['messageData']
-                )->executeAction();
+                $firstMessage = $conversation->getFirstMessage();
+                if ($firstMessage !== null) {
+                    $this->updateFirstMessage($firstMessage, $this->parameters['messageData']);
+                }
             }
         }
 
@@ -272,6 +333,54 @@ class ConversationAction extends AbstractDatabaseObjectAction implements IVisita
                         ->reset($conversation->getParticipantIDs(), 'conversationCount');
                 }
             }
+        }
+    }
+
+    /**
+     * Updates the first message of a conversation, `$messageData` takes the
+     * same parameters as the legacy message action did.
+     *
+     * @param mixed[] $messageData
+     */
+    private function updateFirstMessage(ConversationMessage $message, array $messageData): void
+    {
+        $builder = ConversationMessageBuilder::forUpdate($message);
+
+        foreach ($messageData['data'] ?? [] as $key => $value) {
+            if (\is_bool($value)) {
+                $value = (int)$value;
+            }
+
+            match ($key) {
+                'message' => $builder->setMessage($value),
+                'attachments' => $builder->setAttachments($value),
+                default => $builder->setCustomProperty($key, $value),
+            };
+        }
+        foreach ($messageData['counters'] ?? [] as $key => $value) {
+            $builder->incrementCustomProperty($key, $value);
+        }
+        if (isset($messageData['htmlInputProcessor'])) {
+            $builder->setHtmlInputProcessor($messageData['htmlInputProcessor']);
+        }
+        if (isset($messageData['attachmentHandler'])) {
+            $builder->setAttachmentHandler($messageData['attachmentHandler']);
+        }
+
+        $message = $builder->update();
+
+        if ($builder->getMessage() !== null) {
+            $conversation = new Conversation($message->conversationID);
+
+            SearchIndexManager::getInstance()->set(
+                'com.woltlab.wcf.conversation.message',
+                $message->messageID,
+                $message->message,
+                $conversation->firstMessageID === $message->messageID ? $conversation->subject : '',
+                $message->time,
+                $message->userID,
+                $message->username
+            );
         }
     }
 

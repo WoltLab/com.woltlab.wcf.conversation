@@ -43,6 +43,7 @@ use wcf\util\UserUtil;
  * @author  Marcel Werk
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @deprecated 6.3 Use `ConversationMessageBuilder` and commands instead.
  *
  * @extends AbstractDatabaseObjectAction<ConversationMessage, ConversationMessageEditor>
  * @implements IAttachmentMessageQuickReplyAction<Conversation, ConversationMessage, ConversationMessageList>
@@ -89,6 +90,9 @@ class ConversationMessageAction extends AbstractDatabaseObjectAction implements
         parent::validateAction();
     }
 
+    /**
+     * @deprecated 6.3 Use the `CreateConversationMessage` command instead.
+     */
     #[\Override]
     public function create()
     {
@@ -209,6 +213,9 @@ class ConversationMessageAction extends AbstractDatabaseObjectAction implements
         return $message;
     }
 
+    /**
+     * @deprecated 6.3 Use the `UpdateConversationMessage` command instead.
+     */
     #[\Override]
     public function update()
     {
@@ -248,6 +255,9 @@ class ConversationMessageAction extends AbstractDatabaseObjectAction implements
         }
     }
 
+    /**
+     * @deprecated 6.3 Use the `DeleteConversationMessages` command instead.
+     */
     #[\Override]
     public function delete()
     {

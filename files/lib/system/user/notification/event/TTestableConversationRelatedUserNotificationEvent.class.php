@@ -3,10 +3,11 @@
 namespace wcf\system\user\notification\event;
 
 use wcf\command\conversation\CreateConversation;
+use wcf\command\conversation\message\CreateConversationMessage;
 use wcf\data\conversation\Conversation;
 use wcf\data\conversation\ConversationBuilder;
 use wcf\data\conversation\message\ConversationMessage;
-use wcf\data\conversation\message\ConversationMessageAction;
+use wcf\data\conversation\message\ConversationMessageBuilder;
 use wcf\data\user\UserProfile;
 
 /**
@@ -37,15 +38,13 @@ trait TTestableConversationRelatedUserNotificationEvent
     {
         $conversation = self::createTestConversation($conversationAuthor, $messageAuthor);
 
-        return new ConversationMessageAction([], 'create', [
-            'data' => [
-                'conversationID' => $conversation->conversationID,
-                'message' => 'Test Conversation Message Message',
-                'time' => \TIME_NOW,
-                'userID' => $messageAuthor->userID,
-                'username' => $messageAuthor->username,
-            ],
-            'conversation' => $conversation,
-        ])->executeAction()['returnValues'];
+        $builder = ConversationMessageBuilder::forCreate()
+            ->setConversation($conversation)
+            ->setMessage('Test Conversation Message Message')
+            ->setTime(\TIME_NOW)
+            ->setUserID($messageAuthor->userID)
+            ->setUsername($messageAuthor->username);
+
+        return new CreateConversationMessage($builder)();
     }
 }

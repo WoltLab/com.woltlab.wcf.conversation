@@ -2,8 +2,8 @@
 
 namespace wcf\system\moderation\queue\report;
 
+use wcf\command\conversation\message\DeleteConversationMessages;
 use wcf\data\conversation\message\ConversationMessage;
-use wcf\data\conversation\message\ConversationMessageAction;
 use wcf\data\conversation\message\ConversationMessageList;
 use wcf\data\moderation\queue\ModerationQueue;
 use wcf\data\moderation\queue\ViewableModerationQueue;
@@ -169,9 +169,9 @@ class ConversationMessageModerationQueueReportHandler extends AbstractModeration
     #[\Override]
     public function removeContent(ModerationQueue $queue, string $message)
     {
-        if ($this->isValid($queue->objectID)) {
-            $messageAction = new ConversationMessageAction([$this->getMessage($queue->objectID)], 'delete');
-            $messageAction->executeAction();
+        $message = $this->getMessage($queue->objectID);
+        if ($message !== null) {
+            new DeleteConversationMessages([$message])();
         }
     }
 }

@@ -4,7 +4,7 @@ namespace wcf\form;
 
 use wcf\command\conversation\MarkConversationAsRead;
 use wcf\data\conversation\Conversation;
-use wcf\data\conversation\message\ConversationMessageAction;
+use wcf\data\conversation\message\ConversationMessageBuilder;
 use wcf\data\conversation\message\ConversationMessageList;
 use wcf\data\DatabaseObjectBuilder;
 use wcf\system\exception\IllegalLinkException;
@@ -73,19 +73,12 @@ class ConversationDraftEditForm extends ConversationAddForm
             $list = new ConversationMessageList();
             $list->getConditionBuilder()->add('conversationID = ?', [$conversation->conversationID]);
             $list->getConditionBuilder()->add('messageID <> ?', [$conversation->getFirstMessage()->messageID]);
-            $list->readObjectIDs();
+            $list->readObjects();
 
-            if (\count($list->getObjectIDs())) {
-                $messageAction = new ConversationMessageAction(
-                    $list->getObjectIDs(),
-                    'update',
-                    [
-                        'data' => [
-                            'time' => \TIME_NOW,
-                        ],
-                    ]
-                );
-                $messageAction->executeAction();
+            foreach ($list as $message) {
+                ConversationMessageBuilder::forUpdate($message)
+                    ->setTime(\TIME_NOW)
+                    ->update();
             }
         }
 
