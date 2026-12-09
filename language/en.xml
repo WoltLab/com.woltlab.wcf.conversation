@@ -86,7 +86,6 @@
 		<item name="wcf.conversation.leave.title"><![CDATA[Manage Participation]]></item>
 		<item name="wcf.conversation.message"><![CDATA[Message]]></item>
 		<item name="wcf.conversation.message.button.add"><![CDATA[Reply]]></item>
-		<item name="wcf.conversation.message.edit"><![CDATA[Edit Message]]></item>
 		<item name="wcf.conversation.message.accessibleName"><![CDATA[Message by {$message->username}]]></item>
 		<item name="wcf.conversation.message.accessibleName.number"><![CDATA[Message #{#$messageNumber} by {$message->username}]]></item>
 		<item name="wcf.conversation.message.conversationAuthor"><![CDATA[Conversation Author]]></item>
@@ -114,7 +113,6 @@
 		<item name="wcf.conversation.quota.description"><![CDATA[{#$conversationCount/$maxConversationCount*100}% used ({#$conversationCount} of {#$maxConversationCount})]]></item>
 		<item name="wcf.conversation.replies"><![CDATA[Replies]]></item>
 		<item name="wcf.conversation.replies.count"><![CDATA[{plural value=$replies 1='1 Reply' other='# Replies'}]]></item>
-		<item name="wcf.conversation.reply"><![CDATA[Reply to this conversation…]]></item>
 		<item name="wcf.conversation.showAll"><![CDATA[Display All Conversations]]></item>
 		<item name="wcf.conversation.gotoLastPost"><![CDATA[Go to Last Message]]></item>
 		<item name="wcf.conversation.searchConversations"><![CDATA[Search Conversations]]></item>
@@ -124,7 +122,6 @@
 		<item name="wcf.conversation.message.editNote"><![CDATA[{$message->username} edited this message {#$message->editCount} times, last: {time time=$message->lastEditTime}.]]></item>
 		<item name="wcf.conversation.noParticipantsWarning"><![CDATA[You are about to reply to a conversation without other participants, nobody is going to read your message!]]></item>
 		<item name="wcf.conversation.invisibleParticipantWarning"><![CDATA[You are currently an invisible participant of this conversation. Any message you write in this conversation will be visible to every participant and you will no longer be invisible to others.]]></item>
-		<item name="wcf.conversation.message.permalink"><![CDATA[Permalink to {#$startIndex}. message]]></item>
 		<item name="wcf.conversation.visibility"><![CDATA[Read Access]]></item>
 		<item name="wcf.conversation.visibility.all"><![CDATA[All messages]]></item>
 		<item name="wcf.conversation.visibility.all.description"><![CDATA[All messages will be shown, including those written before they were added to this conversation.]]></item>
@@ -231,8 +228,11 @@
 	<item name="wcf.conversation.label.management.edit.description"/>
 	<item name="wcf.conversation.label.management.existingLabels"/>
 	<item name="wcf.conversation.markAsRead.doubleClick"/>
+	<item name="wcf.conversation.message.edit"/>
+	<item name="wcf.conversation.message.permalink"/>
 	<item name="wcf.conversation.ownPosts"/>
 	<item name="wcf.conversation.participants.description"/>
 	<item name="wcf.conversation.participants.other"/>
+	<item name="wcf.conversation.reply"/>
 </delete>
 </language>
