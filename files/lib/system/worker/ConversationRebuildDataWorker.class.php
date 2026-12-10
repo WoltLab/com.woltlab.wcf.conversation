@@ -77,7 +77,8 @@ class ConversationRebuildDataWorker extends AbstractRebuildDataWorker
                 WHERE   conversation_to_user.conversationID = ?
                     AND conversation_to_user.hideConversation <> ?
                     AND conversation_to_user.participantID <> ?
-                    AND conversation_to_user.isInvisible = ?";
+                    AND conversation_to_user.isInvisible = ?
+                    AND conversation_to_user.leftAt = ?";
         $participantCounterStatement = WCF::getDB()->prepare($sql);
         $sql = "SELECT      conversation_to_user.participantID AS userID, conversation_to_user.hideConversation, user_table.username
                 FROM        wcf1_conversation_to_user conversation_to_user
@@ -161,6 +162,7 @@ class ConversationRebuildDataWorker extends AbstractRebuildDataWorker
                 $conversation->conversationID,
                 Conversation::STATE_LEFT,
                 $conversation->userID,
+                0,
                 0,
             ]);
             $data['participants'] = $participantCounterStatement->fetchSingleColumn();

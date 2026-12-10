@@ -9,7 +9,8 @@ use wcf\system\WCF;
 /**
  * Recalculates the number of participants of the given conversations.
  *
- * The author and invisible participants are not included in the count.
+ * The author, invisible participants and participants that have left the
+ * conversation or have been removed from it are not included in the count.
  *
  * @author      Marcel Werk
  * @copyright   2001-2026 WoltLab GmbH
@@ -42,11 +43,13 @@ final class UpdateConversationParticipantCounts
                                 AND conversation_to_user.hideConversation <> ?
                                 AND conversation_to_user.participantID <> conversation.userID
                                 AND conversation_to_user.isInvisible = ?
+                                AND conversation_to_user.leftAt = ?
                         )
                 " . $conditionBuilder;
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute([
             Conversation::STATE_LEFT,
+            0,
             0,
             ...$conditionBuilder->getParameters(),
         ]);

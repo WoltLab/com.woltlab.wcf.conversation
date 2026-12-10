@@ -142,12 +142,14 @@ class ConversationEditor extends DatabaseObjectEditor
                                 AND conversation_to_user.hideConversation <> ?
                                 AND conversation_to_user.participantID <> ?
                                 AND conversation_to_user.isInvisible = ?
+                                AND conversation_to_user.leftAt = ?
                         )
                 WHERE   conversation.conversationID = ?";
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute([
             Conversation::STATE_LEFT,
             $this->userID,
+            0,
             0,
             $this->conversationID,
         ]);
