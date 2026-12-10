@@ -76,7 +76,7 @@
 		<item name="wcf.conversation.hideConversation.leave"><![CDATA[Leave]]></item>
 		<item name="wcf.conversation.hideConversation.restore"><![CDATA[Mark as Active]]></item>
 		<item name="wcf.conversation.hideConversation.restore.confirmationMessage"><![CDATA[Mark conversation as active again?]]></item>
-		<item name="wcf.conversation.hideConversation.leave.confirmationMessage"><![CDATA[Are you sure you want to leave the conversation? You will no longer be listed as an active participant.]]></item>
+		<item name="wcf.conversation.hideConversation.leave.confirmationMessage"><![CDATA[Are you sure you want to leave the conversation? It will be removed from your list and no longer count toward your limit. The other participants can still see the conversation.]]></item>
 		<item name="wcf.conversation.hideConversation.hide.confirmationMessage"><![CDATA[List conversation as inactive, until a new message is written?]]></item>
 		<item name="wcf.conversation.information"><![CDATA[Details]]></item>
 		<item name="wcf.conversation.invisible"><![CDATA[invisible]]></item>
@@ -123,7 +123,7 @@
 		<item name="wcf.conversation.searchConversations"><![CDATA[Search Conversations]]></item>
 		<item name="wcf.conversation.searchConversation"><![CDATA[Search This Conversation Only]]></item>
 		<item name="wcf.conversation.searchedConversation"><![CDATA[Only search conversation <a href="{link controller='Conversation' object=$searchedConversation}{/link}">{$searchedConversation->getTitle()}</a>]]></item>
-		<item name="wcf.conversation.error.mailboxIsFull"><![CDATA[You have reached your maximum conversations limit and cannot create new conversations.]]></item>
+		<item name="wcf.conversation.error.mailboxIsFull"><![CDATA[You have reached your maximum conversations limit and cannot create new conversations. Leave conversations you no longer need to free up space.]]></item>
 		<item name="wcf.conversation.message.editNote"><![CDATA[{$message->username} edited this message {#$message->editCount} times, last: {time time=$message->lastEditTime}.]]></item>
 		<item name="wcf.conversation.noParticipantsWarning"><![CDATA[You are about to reply to a conversation without other participants, nobody is going to read your message!]]></item>
 		<item name="wcf.conversation.invisibleParticipantWarning"><![CDATA[You are currently an invisible participant of this conversation. Any message you write in this conversation will be visible to every participant and you will no longer be invisible to others.]]></item>
