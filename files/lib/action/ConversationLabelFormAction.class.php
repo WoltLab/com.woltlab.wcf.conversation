@@ -116,7 +116,7 @@ final class ConversationLabelFormAction implements RequestHandlerInterface
             ->supportCustomClassName(false)
             ->previewClassName('labelBadge')
             ->label('wcf.conversation.label.cssClassName')
-            ->textReferenceNodeId($form->getPrefix() . 'label')
+            ->textReferenceNodeId('label')
             ->defaultLabelText(WCF::getLanguage()->get('wcf.conversation.label.placeholder'))
             ->value('none')
             ->required();

@@ -21,9 +21,11 @@ interface LabelFormResponse {
 
 export class LabelManager {
   readonly #formLink: string;
+  readonly #gridViewTableId: string;
 
-  constructor(formLink: string) {
+  constructor(formLink: string, gridViewTableId: string) {
     this.#formLink = formLink;
+    this.#gridViewTableId = gridViewTableId;
 
     document.getElementById("addLabel")?.addEventListener(
       "click",
@@ -63,7 +65,6 @@ export class LabelManager {
   }
 
   #refreshGridView(): void {
-    const gridView = document.getElementById("wcf-system-gridView-user-ConversationLabelGridView_table");
-    gridView?.dispatchEvent(new CustomEvent("interaction:invalidate-all"));
+    document.getElementById(this.#gridViewTableId)?.dispatchEvent(new CustomEvent("interaction:invalidate-all"));
   }
 }

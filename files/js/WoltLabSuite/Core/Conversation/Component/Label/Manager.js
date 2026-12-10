@@ -12,8 +12,10 @@ define(["require", "exports", "WoltLabSuite/Core/Helper/PromiseMutex", "WoltLabS
     exports.LabelManager = void 0;
     class LabelManager {
         #formLink;
-        constructor(formLink) {
+        #gridViewTableId;
+        constructor(formLink, gridViewTableId) {
             this.#formLink = formLink;
+            this.#gridViewTableId = gridViewTableId;
             document.getElementById("addLabel")?.addEventListener("click", (0, PromiseMutex_1.promiseMutex)(async () => {
                 const { ok } = await (0, Dialog_1.dialogFactory)().usingFormBuilder().fromEndpoint(this.#formLink);
                 if (ok) {
@@ -38,8 +40,7 @@ define(["require", "exports", "WoltLabSuite/Core/Helper/PromiseMutex", "WoltLabS
             });
         }
         #refreshGridView() {
-            const gridView = document.getElementById("wcf-system-gridView-user-ConversationLabelGridView_table");
-            gridView?.dispatchEvent(new CustomEvent("interaction:invalidate-all"));
+            document.getElementById(this.#gridViewTableId)?.dispatchEvent(new CustomEvent("interaction:invalidate-all"));
         }
     }
     exports.LabelManager = LabelManager;

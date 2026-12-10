@@ -23,7 +23,10 @@
 
 <script data-relocate="true">
 	require(['WoltLabSuite/Core/Conversation/Component/Label/Manager'], ({ LabelManager }) => {
-		new LabelManager('{link controller="ConversationLabelForm"}{/link}');
+		new LabelManager(
+			'{link controller="ConversationLabelForm"}{/link}',
+			'{unsafe:$gridView->getID()|encodeJS}_table',
+		);
 	});
 </script>
 
