@@ -129,6 +129,16 @@ final class ConversationMessageBuilder extends DatabaseObjectBuilder
         return $this;
     }
 
+    /**
+     * @since 6.3
+     */
+    public function setReactions(int $reactions): static
+    {
+        $this->properties['reactions'] = $reactions;
+
+        return $this;
+    }
+
     public function setHasEmbeddedObjects(bool $hasEmbeddedObjects): static
     {
         $this->properties['hasEmbeddedObjects'] = $hasEmbeddedObjects ? 1 : 0;

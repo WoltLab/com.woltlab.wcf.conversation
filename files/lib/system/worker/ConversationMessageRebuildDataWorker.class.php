@@ -5,6 +5,7 @@ namespace wcf\system\worker;
 use wcf\data\conversation\message\ConversationMessageList;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\system\bbcode\BBCodeHandler;
+use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\html\input\HtmlInputProcessor;
 use wcf\system\message\embedded\object\MessageEmbeddedObjectManager;
 use wcf\system\WCF;
@@ -81,6 +82,22 @@ class ConversationMessageRebuildDataWorker extends AbstractRebuildDataWorker
                     AND objectID = ?";
         $attachmentStatement = WCF::getDB()->prepare($sql);
 
+        // retrieve the number of reactions
+        $conditions = new PreparedStatementConditionBuilder();
+        $conditions->add('objectTypeID = ?', [
+            ObjectTypeCache::getInstance()->getObjectTypeIDByName(
+                'com.woltlab.wcf.like.likeableObject',
+                'com.woltlab.wcf.conversation.message.reaction'
+            ),
+        ]);
+        $conditions->add('objectID IN (?)', [$this->getObjectList()->getObjectIDs()]);
+        $sql = "SELECT  objectID, cumulativeLikes
+                FROM    wcf1_like_object
+                {$conditions}";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute($conditions->getParameters());
+        $reactions = $statement->fetchMap('objectID', 'cumulativeLikes');
+
         // retrieve permissions
         $userIDs = [];
         foreach ($this->getObjectList() as $object) {
@@ -127,6 +144,8 @@ class ConversationMessageRebuildDataWorker extends AbstractRebuildDataWorker
                 $data['hasEmbeddedObjects'] = 0;
             }
 
+            $data['reactions'] = $reactions[$message->messageID] ?? 0;
+
             $updateData[$message->messageID] = $data;
         }
 
@@ -134,7 +153,8 @@ class ConversationMessageRebuildDataWorker extends AbstractRebuildDataWorker
                 SET     attachments = ?,
                         message = ?,
                         enableHtml = ?,
-                        hasEmbeddedObjects = ?
+                        hasEmbeddedObjects = ?,
+                        reactions = ?
                 WHERE   messageID = ?";
         $statement = WCF::getDB()->prepare($sql);
 
@@ -145,6 +165,7 @@ class ConversationMessageRebuildDataWorker extends AbstractRebuildDataWorker
                 $data['message'],
                 $data['enableHtml'],
                 $data['hasEmbeddedObjects'],
+                $data['reactions'],
                 $messageID,
             ]);
         }
