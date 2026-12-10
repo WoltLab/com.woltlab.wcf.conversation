@@ -139,6 +139,7 @@ final class AddConversationParticipantDialogAction implements RequestHandlerInte
                 ->choices($groupParticipants),
             RadioButtonFormField::create('messageVisibility')
                 ->label('wcf.conversation.visibility')
+                ->addClass('floated')
                 ->available($conversation->isDraft === 0 && $conversation->canAddParticipantsUnrestricted())
                 ->required()
                 ->phraseChoices([
