@@ -145,6 +145,9 @@ return [
                 ->notNull()
                 ->defaultValue(0),
             DefaultFalseBooleanDatabaseTableColumn::create('hasEmbeddedObjects'),
+            MediumintDatabaseTableColumn::create('reactions')
+                ->notNull()
+                ->defaultValue(0),
         ])
         ->indices([
             DatabaseTablePrimaryIndex::create()

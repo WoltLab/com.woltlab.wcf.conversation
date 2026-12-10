@@ -85,9 +85,18 @@
 			{event name='afterMessage'}
 
 			<footer class="messageListView__item__footer">
+				{if $view->canViewReactions()}
+					<div class="messageListView__item__footer__reactions">
+						{include file='reactionSummary' reactionData=$message->getReactionData()}
+					</div>
+				{/if}
 				{hascontent}
 					<div class="messageListView__item__footer__buttons">
 						{content}
+							{if $message->canReact()}
+								{include file='reactionButton' reactionData=$message->getReactionData() buttonClass='buttonGhost'}
+							{/if}
+
 							{event name='footerButtons'}
 
 							{unsafe:$view->renderInteractionContextMenuButton($message)}

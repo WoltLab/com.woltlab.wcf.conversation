@@ -7,6 +7,7 @@
  */
 
 use wcf\system\database\table\column\IntDatabaseTableColumn;
+use wcf\system\database\table\column\MediumintDatabaseTableColumn;
 use wcf\system\database\table\column\NotNullInt10DatabaseTableColumn;
 use wcf\system\database\table\index\DatabaseTableForeignKey;
 use wcf\system\database\table\PartialDatabaseTable;
@@ -26,6 +27,12 @@ return [
     PartialDatabaseTable::create('wcf1_conversation_to_user')
         ->columns([
             NotNullInt10DatabaseTableColumn::create('lastMessageTime')
+                ->defaultValue(0),
+        ]),
+    PartialDatabaseTable::create('wcf1_conversation_message')
+        ->columns([
+            MediumintDatabaseTableColumn::create('reactions')
+                ->notNull()
                 ->defaultValue(0),
         ]),
 ];

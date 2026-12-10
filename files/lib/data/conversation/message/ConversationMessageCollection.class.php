@@ -6,6 +6,7 @@ use wcf\data\conversation\Conversation;
 use wcf\data\DatabaseObjectCollection;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\data\TCollectionEmbeddedObjects;
+use wcf\data\TCollectionReactions;
 use wcf\data\TCollectionUserProfiles;
 use wcf\system\cache\runtime\ConversationRuntimeCache;
 use wcf\system\cache\runtime\FileRuntimeCache;
@@ -27,6 +28,7 @@ class ConversationMessageCollection extends DatabaseObjectCollection
 {
     use TCollectionUserProfiles;
     use TCollectionEmbeddedObjects;
+    use TCollectionReactions;
 
     /**
      * @var array<int, Conversation>
@@ -109,5 +111,14 @@ class ConversationMessageCollection extends DatabaseObjectCollection
         foreach ($rows as $row) {
             $this->teaserImages[$row['objectID']] = FileRuntimeCache::getInstance()->getObject($row['fileID'])->getImageData(160, 100);
         }
+    }
+
+    /**
+     * @since 6.3
+     */
+    #[\Override]
+    protected function getReactionObjectType(): string
+    {
+        return 'com.woltlab.wcf.conversation.message.reaction';
     }
 }

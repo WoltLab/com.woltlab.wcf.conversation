@@ -11,6 +11,7 @@ use wcf\data\user\UserProfile;
 use wcf\page\ConversationPage;
 use wcf\system\file\processor\ImageData;
 use wcf\system\html\output\HtmlOutputProcessor;
+use wcf\system\reaction\ReactionData;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
 use wcf\util\StringUtil;
@@ -34,6 +35,7 @@ use wcf\util\StringUtil;
  * @property-read   int     $lastEditTime       timestamp at which the conversation message has been edited the last time
  * @property-read   int     $editCount          number of times the conversation message has been edited
  * @property-read   0|1     $hasEmbeddedObjects number of embedded objects in the conversation message
+ * @property-read   int     $reactions          number of reactions to the conversation message
  *
  * @extends CollectionDatabaseObject<ConversationMessageCollection>
  */
@@ -242,6 +244,39 @@ class ConversationMessage extends CollectionDatabaseObject implements IMessage
         }
 
         return true;
+    }
+
+    /**
+     * Returns true if the active user can react to this message. Participants
+     * who were removed from the conversation can still read the messages up to
+     * their removal, but cannot react to them anymore.
+     *
+     * @since 6.3
+     */
+    public function canReact(): bool
+    {
+        if (
+            \MODULE_LIKE !== 1
+            || WCF::getUser()->isGuest()
+            || !WCF::getSession()->hasPermission('user.like.canLike')
+            || $this->userID === WCF::getUser()->userID
+        ) {
+            return false;
+        }
+
+        if (!$this->canRead()) {
+            return false;
+        }
+
+        return $this->getConversation()->getParticipant()?->leftAt === 0;
+    }
+
+    /**
+     * @since 6.3
+     */
+    public function getReactionData(): ReactionData
+    {
+        return $this->getCollection()->getReactionData($this);
     }
 
     /**
