@@ -41,6 +41,11 @@ class ConversationCollection extends DatabaseObjectCollection
      */
     private array $participants;
 
+    /**
+     * @var array<int, array<int, true>>
+     */
+    private array $leftParticipants;
+
     private bool $userProfilesLoaded = false;
     private bool $firstMessagesLoaded = false;
     private bool $latestMessagesLoaded = false;
@@ -201,13 +206,41 @@ class ConversationCollection extends DatabaseObjectCollection
 
         $conditions = new PreparedStatementConditionBuilder();
         $conditions->add("conversationID IN (?)", [$this->getObjectIDs()]);
-        $conditions->add("participantID NOT IN (SELECT userID FROM wcf1_conversation WHERE conversationID = conversation_to_user.conversationID)");
+        // Excludes the starter of the conversation. `NOT IN` cannot be used here, because
+        // `participantID` and `userID` are `NULL` for deleted users, which would either exclude
+        // all deleted participants or, if the starter has been deleted, all participants.
+        // The row of a deleted starter can only be identified by the username.
+        $conditions->add(
+            "NOT EXISTS (
+                SELECT  1
+                FROM    wcf1_conversation conversation
+                WHERE   conversation.conversationID = conversation_to_user.conversationID
+                    AND (
+                        conversation.userID = conversation_to_user.participantID
+                        OR (
+                            conversation.userID IS NULL
+                            AND conversation_to_user.participantID IS NULL
+                            AND conversation.username = conversation_to_user.username
+                        )
+                    )
+            )"
+        );
         $conditions->add("isInvisible = ?", [0]);
+
+        // Participants that are still active are preferred over those that have left.
+        $leftOrder = "(
+            participantID IS NULL
+            OR hideConversation = " . Conversation::STATE_LEFT . "
+            OR leftAt <> 0
+        )";
 
         $sql = "SELECT  conversationID, userID, username
                 FROM    (
                             SELECT  conversationID, participantID AS userID, username,
-                                    ROW_NUMBER() OVER (PARTITION BY conversationID ORDER BY username) AS row_num
+                                    ROW_NUMBER() OVER (
+                                        PARTITION BY conversationID
+                                        ORDER BY {$leftOrder}, username
+                                    ) AS row_num
                             FROM    wcf1_conversation_to_user conversation_to_user
                             {$conditions}
                         ) AS subselect
@@ -233,6 +266,46 @@ class ConversationCollection extends DatabaseObjectCollection
             } else {
                 $this->participantSummaries[$row['conversationID']][] = UserProfile::getGuestUserProfile($row['username']);
             }
+        }
+    }
+
+    /**
+     * Returns true if the given user has left the conversation, has been removed from it
+     * or their user account has been deleted.
+     *
+     * @since 6.3
+     */
+    public function hasParticipantLeft(Conversation $conversation, UserProfile $user): bool
+    {
+        if (!$user->userID) {
+            return true;
+        }
+
+        $this->loadLeftParticipants();
+
+        return isset($this->leftParticipants[$conversation->getObjectID()][$user->userID]);
+    }
+
+    private function loadLeftParticipants(): void
+    {
+        if (isset($this->leftParticipants)) {
+            return;
+        }
+
+        $this->leftParticipants = [];
+
+        $conditions = new PreparedStatementConditionBuilder();
+        $conditions->add("conversationID IN (?)", [$this->getObjectIDs()]);
+        $conditions->add("participantID IS NOT NULL");
+        $conditions->add("(hideConversation = ? OR leftAt <> ?)", [Conversation::STATE_LEFT, 0]);
+
+        $sql = "SELECT  conversationID, participantID
+                FROM    wcf1_conversation_to_user
+                " . $conditions;
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute($conditions->getParameters());
+        while ($row = $statement->fetchArray()) {
+            $this->leftParticipants[$row['conversationID']][$row['participantID']] = true;
         }
     }
 

@@ -99,6 +99,7 @@
 		<item name="wcf.conversation.noMoreItems"><![CDATA[You have no recent conversations.]]></item>
 		<item name="wcf.conversation.participantCanInvite"><![CDATA[Participants can add new participants]]></item>
 		<item name="wcf.conversation.participants"><![CDATA[Participants]]></item>
+		<item name="wcf.conversation.participants.left"><![CDATA[{$username} (left the conversation)]]></item>
 		<item name="wcf.conversation.participants.error.mailboxIsFull"><![CDATA[{$username} is already participating in too many conversations and cannot be added.]]></item>
 		<item name="wcf.conversation.participants.error.notFound"><![CDATA[The username “{$username}” does not exist.]]></item>
 		<item name="wcf.conversation.participants.error.isAuthor"><![CDATA[You are already a participant of this conversation.]]></item>

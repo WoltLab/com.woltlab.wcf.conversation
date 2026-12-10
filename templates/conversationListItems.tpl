@@ -1,13 +1,20 @@
 {foreach from=$view->getItems() item='conversation'}
 	<article class="listView__item discussionList__item conversationList__item" data-object-id="{$conversation->getObjectID()}">
 		<div class="discussionList__item__header">
-			<div class="discussionList__item__meta">
-				<div class="discussionList__item__meta__avatar">
+			{assign var='starterHasLeft' value=$conversation->hasParticipantLeft($conversation->getUserProfile())}
+			<div class="discussionList__item__meta{if $starterHasLeft} conversationList__item__meta--starterLeft{/if}">
+				<div
+					class="discussionList__item__meta__avatar{if $starterHasLeft} jsTooltip{/if}"
+					{if $starterHasLeft}title="{lang username=$conversation->getUserProfile()->username}wcf.conversation.participants.left{/lang}"{/if}
+				>
 					{unsafe:$conversation->getUserProfile()->getAvatar()->getImageTag(32)}
 				</div>
 
 				<div class="discussionList__item__meta__content">
-					<div class="discussionList__item__meta__author">
+					<div
+						class="discussionList__item__meta__author{if $starterHasLeft} jsTooltip{/if}"
+						{if $starterHasLeft}title="{lang username=$conversation->getUserProfile()->username}wcf.conversation.participants.left{/lang}"{/if}
+					>
 						{unsafe:$conversation->getUserProfile()->getFormattedUsername()}
 					</div>
 					
@@ -90,7 +97,11 @@
 						</li>
 					{/if}
 					{foreach from=$conversation->getParticipantSummary() item='participant'}
-						<li class="conversationList__item__participant jsTooltip" title="{$participant->username}">
+						{assign var='participantHasLeft' value=$conversation->hasParticipantLeft($participant)}
+						<li
+							class="conversationList__item__participant{if $participantHasLeft} conversationList__item__participant--left{/if} jsTooltip"
+							title="{if $participantHasLeft}{lang username=$participant->username}wcf.conversation.participants.left{/lang}{else}{$participant->username}{/if}"
+						>
 							{unsafe:$participant->getAvatar()->getImageTag(24)}
 						</li>
 					{/foreach}

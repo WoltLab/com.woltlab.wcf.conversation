@@ -48,6 +48,15 @@
 	transform: translateX(20px);
 }
 
+.conversationList__item__participant--left img,
+.conversationList__item__meta--starterLeft .discussionList__item__meta__avatar img {
+	@extend .grayscale;
+}
+
+.conversationList__item__meta--starterLeft .discussionList__item__meta__author {
+	text-decoration: line-through;
+}
+
 /* message list view */
 .conversationMessageListView__newMessages {
 	margin-top: 20px;

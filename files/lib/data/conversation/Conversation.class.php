@@ -691,6 +691,17 @@ class Conversation extends CollectionDatabaseObject implements IPopoverObject, I
     }
 
     /**
+     * Returns true if the given user has left this conversation, has been removed from it
+     * or their user account has been deleted.
+     *
+     * @since 6.3
+     */
+    public function hasParticipantLeft(UserProfile $user): bool
+    {
+        return $this->getCollection()->hasParticipantLeft($this, $user);
+    }
+
+    /**
      * Provides information about the active user's participation in this conversation.
      * Returns null if the active user is not a participant in this conversation.
      *
