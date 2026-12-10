@@ -75,7 +75,8 @@ final class ConversationBulkInteractions extends AbstractBulkInteractionProvider
                 'wcf.conversation.hideConversation.leave',
                 InteractionConfirmationType::Custom,
                 'wcf.conversation.hideConversation.leave.confirmationMessage',
-                static fn(Conversation $conversation) => $conversation->canRead()
+                static fn(Conversation $conversation) => $conversation->canRead(),
+                isDangerous: true,
             ),
         ]);
 

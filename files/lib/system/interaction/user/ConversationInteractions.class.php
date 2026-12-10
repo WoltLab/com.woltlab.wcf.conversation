@@ -109,6 +109,7 @@ final class ConversationInteractions extends AbstractInteractionProvider
                 'wcf.conversation.hideConversation.leave.confirmationMessage',
                 isAvailableCallback: static fn(Conversation $conversation) => $conversation->canRead(),
                 interactionEffect: InteractionEffect::RemoveItem,
+                isDangerous: true,
             ),
         ]);
 
