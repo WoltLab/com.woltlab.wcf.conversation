@@ -13,6 +13,7 @@ use wcf\system\interaction\bulk\user\ConversationBulkInteractions;
 use wcf\system\interaction\user\ConversationInteractions;
 use wcf\system\listView\AbstractListView;
 use wcf\system\view\filter\AbstractFilter;
+use wcf\system\view\filter\BooleanFilter;
 use wcf\system\view\filter\exception\InvalidFilterValue;
 use wcf\system\view\filter\TextFilter;
 use wcf\system\view\filter\UserFilter;
@@ -59,6 +60,7 @@ final class ConversationListView extends AbstractListView
         // they are serialized in `draftData`.
         if ($filter !== 'draft') {
             $this->addAvailableFilter($this->getParticipantFilter());
+            $this->addAvailableFilter($this->getNoOtherParticipantsFilter());
         }
         if (ConversationLabel::getUserLabels() !== []) {
             $this->addAvailableFilter($this->getLabelFilter());
@@ -143,6 +145,46 @@ final class ConversationListView extends AbstractListView
                         // Parameters for the second condition.
                         WCF::getUser()->userID,
                         $value,
+                        0,
+                    ]
+                );
+            }
+        };
+    }
+
+    /**
+     * Matches conversations in which the active user is the only remaining participant.
+     *
+     * Participants are considered gone if they have left the conversation, have been
+     * removed from it or their user account has been deleted.
+     */
+    private function getNoOtherParticipantsFilter(): BooleanFilter
+    {
+        return new class('noOtherParticipants', 'wcf.conversation.filter.noOtherParticipants') extends BooleanFilter {
+            #[\Override]
+            public function applyFilter(DatabaseObjectList $list, string $value): void
+            {
+                // Invisible participants are only taken into account for conversations
+                // that the active user has started, see the participant filter above.
+                $list->getConditionBuilder()->add(
+                    "NOT EXISTS (
+                        SELECT  1
+                        FROM    wcf1_conversation_to_user other_participant
+                        WHERE   other_participant.conversationID = conversation.conversationID
+                            AND other_participant.participantID IS NOT NULL
+                            AND other_participant.participantID <> ?
+                            AND other_participant.hideConversation <> ?
+                            AND other_participant.leftAt = ?
+                            AND (
+                                conversation.userID = ?
+                                OR other_participant.isInvisible = ?
+                            )
+                    )",
+                    [
+                        WCF::getUser()->userID,
+                        Conversation::STATE_LEFT,
+                        0,
+                        WCF::getUser()->userID,
                         0,
                     ]
                 );
