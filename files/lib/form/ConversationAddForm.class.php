@@ -240,6 +240,17 @@ class ConversationAddForm extends AbstractDatabaseObjectBuilderForm
                 ]),
             $this->createMessageContainer(),
         ]);
+
+        $participantsContainer = $this->form->getNodeById('participantsContainer');
+        $participants = $this->form->getNodeById('participants');
+        $invisibleParticipants = $this->form->getNodeById('invisibleParticipants');
+        \assert($participantsContainer instanceof FormContainer);
+        \assert($participants instanceof UserFormField);
+        \assert($invisibleParticipants instanceof UserFormField);
+
+        $participantsContainer->appendChild(
+            $this->getParticipantValidationNode($participants, $invisibleParticipants)
+        );
     }
 
     #[\Override]

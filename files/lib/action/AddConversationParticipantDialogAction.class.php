@@ -148,6 +148,10 @@ final class AddConversationParticipantDialogAction implements RequestHandlerInte
                 ->value('all'),
         ]);
 
+        $participants = $form->getNodeById('participants');
+        \assert($participants instanceof UserFormField);
+        $form->appendChild($this->getParticipantValidationNode($participants));
+
         $form->markRequiredFields(false);
         $form->build();
 

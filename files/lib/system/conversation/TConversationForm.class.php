@@ -10,6 +10,7 @@ use wcf\system\form\builder\field\MultipleSelectionFormField;
 use wcf\system\form\builder\field\user\UserFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\field\validation\FormFieldValidator;
+use wcf\system\form\builder\TemplateFormNode;
 use wcf\system\user\storage\UserStorageHandler;
 use wcf\system\WCF;
 
@@ -70,6 +71,21 @@ trait TConversationForm
                 }
             }
         });
+    }
+
+    /**
+     * Returns a form node that checks the participants of the given fields right
+     * after their selection to report blocked recipients early.
+     *
+     * @since 6.3
+     */
+    protected function getParticipantValidationNode(UserFormField ...$fields): TemplateFormNode
+    {
+        return TemplateFormNode::create('participantValidation')
+            ->templateName('conversationParticipantValidation')
+            ->variables([
+                'fields' => $fields,
+            ]);
     }
 
     protected function isValidParticipant(UserProfile $user): ?FormFieldValidationError
