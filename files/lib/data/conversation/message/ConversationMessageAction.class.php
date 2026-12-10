@@ -3,6 +3,7 @@
 namespace wcf\data\conversation\message;
 
 use wcf\command\conversation\RebuildConversations;
+use wcf\command\reaction\DeleteObjectReactions;
 use wcf\command\conversation\UpdateConversationParticipantCounts;
 use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\conversation\Conversation;
@@ -244,6 +245,9 @@ class ConversationMessageAction extends AbstractDatabaseObjectAction
             // delete notifications
             UserNotificationHandler::getInstance()
                 ->removeNotifications('com.woltlab.wcf.conversation.message.notification', $this->objectIDs);
+
+            // delete reactions
+            new DeleteObjectReactions('com.woltlab.wcf.conversation.message.reaction', $this->objectIDs)();
 
             // update search index
             SearchIndexManager::getInstance()->delete('com.woltlab.wcf.conversation.message', $this->objectIDs);

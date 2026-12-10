@@ -3,6 +3,7 @@
 namespace wcf\command\conversation\message;
 
 use wcf\command\conversation\RebuildConversations;
+use wcf\command\reaction\DeleteObjectReactions;
 use wcf\data\conversation\message\ConversationMessage;
 use wcf\data\conversation\message\ConversationMessageBuilder;
 use wcf\event\conversation\message\ConversationMessagesDeleted;
@@ -65,6 +66,7 @@ final class DeleteConversationMessages
 
         UserNotificationHandler::getInstance()
             ->removeNotifications('com.woltlab.wcf.conversation.message.notification', $messageIDs);
+        new DeleteObjectReactions('com.woltlab.wcf.conversation.message.reaction', $messageIDs)();
         SearchIndexManager::getInstance()->delete('com.woltlab.wcf.conversation.message', $messageIDs);
         MessageEmbeddedObjectManager::getInstance()
             ->removeObjects('com.woltlab.wcf.conversation.message', $messageIDs);

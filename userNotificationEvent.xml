@@ -13,5 +13,12 @@
 			<classname>wcf\system\user\notification\event\ConversationMessageUserNotificationEvent</classname>
 			<options>module_conversation</options>
 		</event>
+		<event>
+			<name>reaction</name>
+			<objecttype>com.woltlab.wcf.conversation.message.reaction.notification</objecttype>
+			<classname>wcf\system\user\notification\event\ConversationMessageReactionUserNotificationEvent</classname>
+			<options>module_conversation,module_like</options>
+			<preset>1</preset>
+		</event>
 	</import>
 </data>

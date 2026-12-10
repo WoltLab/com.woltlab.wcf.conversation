@@ -3,6 +3,7 @@
 namespace wcf\system\listView\user;
 
 use wcf\command\conversation\MarkConversationAsRead;
+use wcf\command\conversation\MarkConversationReactionNotificationsAsConfirmed;
 use wcf\data\attachment\Attachment;
 use wcf\data\conversation\Conversation;
 use wcf\data\conversation\message\ConversationMessage;
@@ -206,6 +207,8 @@ final class ConversationMessageListView extends AbstractListView
 
         $this->getVisitTime();
 
+        new MarkConversationReactionNotificationsAsConfirmed($conversation, WCF::getUser())();
+
         // Loads the messages of the active page, the max time is derived from them.
         $items = $this->getItems();
         $maxTime = $this->getObjectList()->getMaxTime();
@@ -291,6 +294,15 @@ final class ConversationMessageListView extends AbstractListView
         $this->getObjectList();
 
         return ($this->getPageNo() - 1) * $this->getItemsPerPage();
+    }
+
+    /**
+     * Returns true if the active user can view the reactions of the messages.
+     */
+    public function canViewReactions(): bool
+    {
+        return \MODULE_LIKE === 1
+            && WCF::getSession()->hasPermission('user.like.canViewLike');
     }
 
     /**

@@ -30,6 +30,17 @@
 			<category>com.woltlab.wcf.conversation</category>
 		</type>
 		<type>
+			<name>com.woltlab.wcf.conversation.message.reaction</name>
+			<definitionname>com.woltlab.wcf.like.likeableObject</definitionname>
+			<classname>wcf\data\conversation\message\ReactableConversationMessageProvider</classname>
+		</type>
+		<type>
+			<name>com.woltlab.wcf.conversation.message.reaction.notification</name>
+			<definitionname>com.woltlab.wcf.notification.objectType</definitionname>
+			<classname>wcf\system\user\notification\object\type\LikeUserNotificationObjectType</classname>
+			<category>com.woltlab.wcf.conversation</category>
+		</type>
+		<type>
 			<name>com.woltlab.wcf.conversation.message</name>
 			<definitionname>com.woltlab.wcf.message.quote</definitionname>
 			<classname>wcf\system\message\quote\ConversationMessageQuoteHandler</classname>
