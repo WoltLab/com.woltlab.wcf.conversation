@@ -30,7 +30,9 @@ final class CreateConversation
     public function __invoke(): Conversation
     {
         $properties = $this->builder->properties;
+        // `lastPostID` is set once the first message has been created.
         $this->builder->setLastPost(
+            null,
             (int)($properties['time'] ?? 0),
             isset($properties['userID']) ? (int)$properties['userID'] : null,
             (string)($properties['username'] ?? '')

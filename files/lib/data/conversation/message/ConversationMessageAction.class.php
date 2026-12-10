@@ -94,7 +94,7 @@ class ConversationMessageAction extends AbstractDatabaseObjectAction
         if (($this->parameters['isFirstPost'] ?? false) === false) {
             // update last message
             ConversationBuilder::forUpdate($conversation)
-                ->setLastPost($message->time, $message->userID, $message->username)
+                ->setLastPost($message->messageID, $message->time, $message->userID, $message->username)
                 ->incrementReplies(1)
                 ->incrementAttachments($message->attachments)
                 ->update();

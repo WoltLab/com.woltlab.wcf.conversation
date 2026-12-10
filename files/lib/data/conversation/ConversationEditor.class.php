@@ -33,6 +33,7 @@ class ConversationEditor extends DatabaseObjectEditor
     public function addMessage(ConversationMessage $message)
     {
         $this->update([
+            'lastPostID' => $message->messageID,
             'lastPoster' => $message->username,
             'lastPostTime' => $message->time,
             'lastPosterID' => $message->userID,
@@ -234,10 +235,10 @@ class ConversationEditor extends DatabaseObjectEditor
      */
     public function updateLastMessage()
     {
-        $sql = "SELECT      time, userID, username
+        $sql = "SELECT      messageID, time, userID, username
                 FROM        wcf1_conversation_message
                 WHERE       conversationID = ?
-                ORDER BY    time DESC";
+                ORDER BY    time DESC, messageID DESC";
         $statement = WCF::getDB()->prepare($sql, 1);
         $statement->execute([
             $this->conversationID,
@@ -245,6 +246,7 @@ class ConversationEditor extends DatabaseObjectEditor
         $row = $statement->fetchArray();
 
         $this->update([
+            'lastPostID' => $row['messageID'],
             'lastPostTime' => $row['time'],
             'lastPosterID' => $row['userID'],
             'lastPoster' => $row['username'],

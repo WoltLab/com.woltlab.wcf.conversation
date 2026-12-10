@@ -77,11 +77,19 @@ final class ConversationBuilder extends DatabaseObjectBuilder
         return $this;
     }
 
-    /**
-     * Sets the time and author of the last message of the conversation.
-     */
-    public function setLastPost(int $lastPostTime, ?int $lastPosterID, string $lastPoster): static
+    public function setLastPostID(?int $lastPostID): static
     {
+        $this->properties['lastPostID'] = $lastPostID;
+
+        return $this;
+    }
+
+    /**
+     * Sets the id, time and author of the last message of the conversation.
+     */
+    public function setLastPost(?int $lastPostID, int $lastPostTime, ?int $lastPosterID, string $lastPoster): static
+    {
+        $this->properties['lastPostID'] = $lastPostID;
         $this->properties['lastPostTime'] = $lastPostTime;
         $this->properties['lastPosterID'] = $lastPosterID;
         $this->properties['lastPoster'] = $lastPoster;
@@ -280,6 +288,7 @@ final class ConversationBuilder extends DatabaseObjectBuilder
 
         ConversationBuilder::forUpdate($conversation)
             ->setFirstMessageID($message->messageID)
+            ->setLastPostID($message->messageID)
             ->setAttachments($message->attachments)
             ->update();
     }

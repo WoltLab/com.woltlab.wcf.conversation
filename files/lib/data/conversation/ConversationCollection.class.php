@@ -43,6 +43,7 @@ class ConversationCollection extends DatabaseObjectCollection
 
     private bool $userProfilesLoaded = false;
     private bool $firstMessagesLoaded = false;
+    private bool $latestMessagesLoaded = false;
 
     public function getUserProfile(Conversation $conversation): UserProfile
     {
@@ -144,6 +145,34 @@ class ConversationCollection extends DatabaseObjectCollection
         foreach ($this->getObjects() as $conversation) {
             if ($conversation->firstMessageID !== null) {
                 $messageIDs[] = $conversation->firstMessageID;
+            }
+        }
+
+        if ($messageIDs !== []) {
+            ConversationMessageRuntimeCache::getInstance()->cacheObjectIDs($messageIDs);
+        }
+    }
+
+    public function getLatestMessage(Conversation $conversation): ?ConversationMessage
+    {
+        $this->loadLatestMessages();
+
+        return ConversationMessageRuntimeCache::getInstance()->getObject($conversation->getLatestMessageID());
+    }
+
+    private function loadLatestMessages(): void
+    {
+        if ($this->latestMessagesLoaded) {
+            return;
+        }
+
+        $this->latestMessagesLoaded = true;
+
+        $messageIDs = [];
+        foreach ($this->getObjects() as $conversation) {
+            $messageID = $conversation->getLatestMessageID();
+            if ($messageID !== null) {
+                $messageIDs[] = $messageID;
             }
         }
 

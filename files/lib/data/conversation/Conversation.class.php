@@ -34,6 +34,7 @@ use wcf\util\ArrayUtil;
  * @property-read   string $subject         subject of the conversation
  * @property-read   int $time               timestamp at which the conversation has been started
  * @property-read   ?int $firstMessageID    id of the first conversation message
+ * @property-read   ?int $lastPostID        id of the last conversation message
  * @property-read   ?int $userID            id of the user who started the conversation or `null` if the user does not exist anymore
  * @property-read   string $username        name of the user who started the conversation
  * @property-read   int $lastPostTime       timestamp at which the conversation's last message has been written
@@ -143,27 +144,62 @@ class Conversation extends CollectionDatabaseObject implements IPopoverObject, I
     }
 
     /**
+     * Returns the teaser of the latest message that is visible to the active user.
+     *
      * @since 6.2
      */
     public function getTeaser(): string
     {
-        if (!$this->canReadFirstMessage()) {
-            return '';
-        }
-
-        return $this->getFirstMessage()?->getTeaser() ?? '';
+        return $this->getLatestMessage()?->getTeaser() ?? '';
     }
 
     /**
+     * Returns the teaser image of the latest message that is visible to the active user.
+     *
      * @since 6.2
      */
     public function getTeaserImage(): ?ImageData
     {
-        if (!$this->canReadFirstMessage()) {
-            return null;
+        return $this->getLatestMessage()?->getTeaserImage();
+    }
+
+    /**
+     * Returns the id of the latest message that is visible to the active user.
+     *
+     * Participants that have been removed from the conversation can only see the
+     * messages written before their removal, participants that joined at a later
+     * point can only see the messages written after they joined.
+     *
+     * @since 6.3
+     */
+    public function getLatestMessageID(): ?int
+    {
+        if (($this->leftAt ?? 0) !== 0) {
+            return $this->lastMessageID;
         }
 
-        return $this->getFirstMessage()?->getTeaserImage();
+        $joinedAt = $this->joinedAt ?? 0;
+        if ($joinedAt !== 0) {
+            if ($this->lastPostTime < $joinedAt) {
+                return null;
+            }
+
+            return $this->lastPostID;
+        }
+
+        // `lastPostID` is not yet available for conversations that have not been
+        // rebuilt after the update.
+        return $this->lastPostID ?? $this->firstMessageID;
+    }
+
+    /**
+     * Returns the latest message that is visible to the active user.
+     *
+     * @since 6.3
+     */
+    public function getLatestMessage(): ?ConversationMessage
+    {
+        return $this->getCollection()->getLatestMessage($this);
     }
 
     /**

@@ -47,10 +47,10 @@ final class RebuildConversations
                 ORDER BY    time ASC";
         $firstMessageStatement = WCF::getDB()->prepare($sql, 1);
 
-        $sql = "SELECT      time, userID, username
+        $sql = "SELECT      messageID, time, userID, username
                 FROM        wcf1_conversation_message
                 WHERE       conversationID = ?
-                ORDER BY    time DESC";
+                ORDER BY    time DESC, messageID DESC";
         $lastMessageStatement = WCF::getDB()->prepare($sql, 1);
 
         $conversationIDs = [];
@@ -70,7 +70,12 @@ final class RebuildConversations
                 ->setAttachments((int)$row['attachments'])
                 ->setReplies($row['messages'] - 1)
                 ->setFirstMessageID($firstMessageID)
-                ->setLastPost($lastMessage['time'], $lastMessage['userID'], $lastMessage['username'])
+                ->setLastPost(
+                    $lastMessage['messageID'],
+                    $lastMessage['time'],
+                    $lastMessage['userID'],
+                    $lastMessage['username']
+                )
                 ->update();
         }
 

@@ -62,10 +62,10 @@ class ConversationRebuildDataWorker extends AbstractRebuildDataWorker
                 WHERE       conversationID = ?
                 ORDER BY    time";
         $firstMessageStatement = WCF::getDB()->prepare($sql, 1);
-        $sql = "SELECT      time, userID, username
+        $sql = "SELECT      messageID, time, userID, username
                 FROM        wcf1_conversation_message
                 WHERE       conversationID = ?
-                ORDER BY    time DESC";
+                ORDER BY    time DESC, messageID DESC";
         $lastMessageStatement = WCF::getDB()->prepare($sql, 1);
         $sql = "SELECT  COUNT(*) AS messages,
                         SUM(attachments) AS attachments
@@ -108,6 +108,7 @@ class ConversationRebuildDataWorker extends AbstractRebuildDataWorker
             $data = [
                 'attachments' => $row['attachments'] ?: 0,
                 'firstMessageID' => $conversation->firstMessageID,
+                'lastPostID' => $conversation->lastPostID,
                 'lastPostTime' => $conversation->lastPostTime,
                 'lastPosterID' => $conversation->lastPosterID,
                 'lastPoster' => $conversation->lastPoster,
@@ -149,6 +150,7 @@ class ConversationRebuildDataWorker extends AbstractRebuildDataWorker
             // get last post
             $lastMessageStatement->execute([$conversation->conversationID]);
             if (($row = $lastMessageStatement->fetchSingleRow()) !== false) {
+                $data['lastPostID'] = $row['messageID'];
                 $data['lastPostTime'] = $row['time'];
                 $data['lastPosterID'] = $row['userID'];
                 $data['lastPoster'] = $row['username'];
@@ -168,6 +170,7 @@ class ConversationRebuildDataWorker extends AbstractRebuildDataWorker
 
         $sql = "UPDATE  wcf1_conversation
                 SET     firstMessageID = ?,
+                        lastPostID = ?,
                         lastPostTime = ?,
                         lastPosterID = ?,
                         lastPoster = ?,
@@ -183,6 +186,7 @@ class ConversationRebuildDataWorker extends AbstractRebuildDataWorker
         foreach ($updateData as $conversationID => $data) {
             $statement->execute([
                 $data['firstMessageID'],
+                $data['lastPostID'],
                 $data['lastPostTime'],
                 $data['lastPosterID'],
                 $data['lastPoster'],

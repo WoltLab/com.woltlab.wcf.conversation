@@ -120,6 +120,7 @@ class ConversationAction extends AbstractDatabaseObjectAction implements IVisita
         // update first message id
         $conversationEditor->update([
             'firstMessageID' => $message->messageID,
+            'lastPostID' => $message->messageID,
         ]);
 
         if (!$conversation->isDraft) {

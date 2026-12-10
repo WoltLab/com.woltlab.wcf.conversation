@@ -47,7 +47,7 @@ final class CreateConversationMessage
         $message = $this->builder->create();
 
         ConversationBuilder::forUpdate($conversation)
-            ->setLastPost($message->time, $message->userID, $message->username)
+            ->setLastPost($message->messageID, $message->time, $message->userID, $message->username)
             ->incrementReplies(1)
             ->incrementAttachments($message->attachments)
             ->update();

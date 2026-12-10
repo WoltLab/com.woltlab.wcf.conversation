@@ -36,6 +36,7 @@ return [
             NotNullInt10DatabaseTableColumn::create('time')
                 ->defaultValue(0),
             IntDatabaseTableColumn::create('firstMessageID'),
+            IntDatabaseTableColumn::create('lastPostID'),
             IntDatabaseTableColumn::create('userID'),
             NotNullVarchar255DatabaseTableColumn::create('username')
                 ->defaultValue(''),
@@ -169,6 +170,11 @@ return [
         ->foreignKeys([
             DatabaseTableForeignKey::create()
                 ->columns(['firstMessageID'])
+                ->referencedTable('wcf1_conversation_message')
+                ->referencedColumns(['messageID'])
+                ->onDelete('SET NULL'),
+            DatabaseTableForeignKey::create()
+                ->columns(['lastPostID'])
                 ->referencedTable('wcf1_conversation_message')
                 ->referencedColumns(['messageID'])
                 ->onDelete('SET NULL'),
