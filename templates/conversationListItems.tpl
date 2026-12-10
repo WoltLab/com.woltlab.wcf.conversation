@@ -59,7 +59,7 @@
 			{/if}
 			
 			<h2 class="discussionList__item__title">
-				<a href="{if $conversation->isNew()}{link controller='Conversation' object=$conversation action='firstNew'}{/link}{else}{$conversation->getLink()}{/if}" class="discussionList__item__link">{$conversation->subject}</a>
+				<a href="{link controller='Conversation' object=$conversation action='firstNew'}{/link}" class="discussionList__item__link">{$conversation->subject}</a>
 			</h2>
 
 			<div class="discussionList__item__teaser">
