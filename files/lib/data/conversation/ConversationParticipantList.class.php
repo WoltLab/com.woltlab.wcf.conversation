@@ -31,6 +31,7 @@ class ConversationParticipantList extends UserProfileList
         parent::__construct();
 
         $this->conversationID = $conversationID;
+        $this->sqlOrderBy = '(conversation_to_user.hideConversation = 2 OR conversation_to_user.leftAt <> 0), user_table.username';
         $this->getConditionBuilder()->add('conversation_to_user.conversationID = ?', [$conversationID]);
         if (!$isAuthor) {
             if ($userID !== 0) {

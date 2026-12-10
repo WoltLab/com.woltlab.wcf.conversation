@@ -1,20 +1,92 @@
 /* list of participants */
-.conversationParticipantList {
-	> li {
-		&.conversationLeft > div {
-			> a > img,
-			> span > img {
-				@extend .grayscale;
-			}
-		}
+.conversationParticipantList__header {
+	align-items: center;
+	display: flex;
+	gap: 5px;
+	margin-bottom: 12px;
+}
+
+.conversationParticipantList__title {
+	font-weight: 600;
+}
+
+.conversationParticipantList__items {
+	display: grid;
+	gap: 10px 20px;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.conversationParticipantList__item {
+	align-items: center;
+	column-gap: 10px;
+	display: grid;
+	grid-template-areas:
+		"avatar name"
+		"avatar state";
+	grid-template-columns: 32px minmax(0, 1fr);
+	min-width: 0;
+}
+
+.conversationParticipantList__avatar {
+	grid-area: avatar;
+	line-height: 0;
+}
+
+.conversationParticipantList__name {
+	align-items: center;
+	display: flex;
+	gap: 6px;
+	grid-area: name;
+	min-width: 0;
+
+	.userLink {
+		font-weight: 600;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	small {
+		color: var(--wcfContentDimmedText);
+		white-space: nowrap;
 	}
 }
 
-/* participant left status */
-.conversationLeft .userLink,
-.conversationLeft.userLink,
-.conversationLeft p > span {
-	text-decoration: line-through;
+.conversationParticipantList__remove {
+	color: var(--wcfContentDimmedText);
+	flex: 0 0 auto;
+
+	&:hover {
+		color: var(--wcfContentText);
+	}
+}
+
+.conversationParticipantList__state {
+	align-items: center;
+	color: var(--wcfContentDimmedText);
+	display: flex;
+	font-size: var(--wcfFontSizeSmall);
+	gap: 4px;
+	grid-area: state;
+}
+
+.conversationParticipantList__state--read {
+	color: var(--wcfContentText);
+}
+
+.conversationParticipantList__item--left .conversationParticipantList__avatar img {
+	@extend .grayscale;
+	opacity: 0.45;
+}
+
+.conversationParticipantList__item--left .conversationParticipantList__name {
+	.userLink,
+	> span {
+		color: var(--wcfContentDimmedText);
+		font-weight: 400;
+		text-decoration: line-through;
+		text-decoration-thickness: 1px;
+	}
 }
 
 /* quota usage display */
@@ -55,6 +127,7 @@
 
 .conversationList__item__meta--starterLeft .discussionList__item__meta__author {
 	text-decoration: line-through;
+	text-decoration-thickness: 1px;
 }
 
 /* message list view */

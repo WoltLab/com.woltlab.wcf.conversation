@@ -83,7 +83,6 @@
 		<item name="wcf.conversation.invisibleParticipants"><![CDATA[Unsichtbare Teilnehmer]]></item>
 		<item name="wcf.conversation.invisibleParticipants.description"><![CDATA[Unsichtbare Teilnehmer sind für andere Teilnehmer nicht sichtbar.]]></item>
 		<item name="wcf.conversation.lastPostTime"><![CDATA[Letzte Antwort]]></item>
-		<item name="wcf.conversation.lastVisitTime"><![CDATA[Konversation gelesen]]></item>
 		<item name="wcf.conversation.leave.title"><![CDATA[Teilnahme verwalten]]></item>
 		<item name="wcf.conversation.message"><![CDATA[Nachricht]]></item>
 		<item name="wcf.conversation.message.button.add"><![CDATA[Antworten]]></item>
@@ -99,6 +98,10 @@
 		<item name="wcf.conversation.noMoreItems"><![CDATA[Keine aktuellen Konversationen]]></item>
 		<item name="wcf.conversation.participantCanInvite"><![CDATA[Teilnehmer können weitere Teilnehmer hinzufügen]]></item>
 		<item name="wcf.conversation.participants"><![CDATA[Teilnehmer]]></item>
+		<item name="wcf.conversation.participants.lastRead"><![CDATA[Zuletzt gelesen: {time time=$lastVisitTime}]]></item>
+		<item name="wcf.conversation.participants.leftAt"><![CDATA[Verlassen{if $leftAt}, {time time=$leftAt}{/if}]]></item>
+		<item name="wcf.conversation.participants.read"><![CDATA[Gelesen, {time time=$lastVisitTime}]]></item>
+		<item name="wcf.conversation.participants.unread"><![CDATA[Noch nicht gelesen]]></item>
 		<item name="wcf.conversation.participants.left"><![CDATA[{$username} (hat die Konversation verlassen)]]></item>
 		<item name="wcf.conversation.participants.error.mailboxIsFull"><![CDATA[{$username} hat das zulässige Limit für Konversationen bereits erreicht und kann an keinen neuen Konversationen teilnehmen.]]></item>
 		<item name="wcf.conversation.participants.error.notFound"><![CDATA[Der Benutzername {$username} konnte nicht gefunden werden.]]></item>
@@ -229,6 +232,7 @@
 	<item name="wcf.conversation.hideConversation.leavePermanently.description"/>
 	<item name="wcf.conversation.label.management.edit.description"/>
 	<item name="wcf.conversation.label.management.existingLabels"/>
+	<item name="wcf.conversation.lastVisitTime"/>
 	<item name="wcf.conversation.markAsRead.doubleClick"/>
 	<item name="wcf.conversation.message.edit"/>
 	<item name="wcf.conversation.message.permalink"/>

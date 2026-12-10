@@ -37,11 +37,7 @@
 {include file='header'}
 
 {if !$conversation->isDraft}
-	<section class="section">
-		<h2 class="sectionTitle">{lang}wcf.conversation.participants{/lang}</h2>
-
-		{include file='conversationParticipantList'}
-	</section>
+	{include file='conversationParticipantList'}
 {/if}
 
 {if $conversation->joinedAt}
