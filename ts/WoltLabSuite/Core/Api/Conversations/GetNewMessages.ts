@@ -15,6 +15,7 @@ import { fromInfallibleApiRequest } from "WoltLabSuite/Core/Api/Result";
 export type Response = {
   nextPageNotice: string;
   pageNo: number;
+  pages: number;
   template: string;
 };
 

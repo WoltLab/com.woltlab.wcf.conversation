@@ -67,6 +67,7 @@ final class GetNewMessages implements IController
         return new JsonResponse([
             'nextPageNotice' => $nextPageNotice,
             'pageNo' => $view->getPageNo(),
+            'pages' => $view->countPages(),
             'template' => $template,
         ]);
     }

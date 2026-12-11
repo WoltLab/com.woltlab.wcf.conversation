@@ -151,6 +151,9 @@ export async function loadNewMessages(listViewId: string, conversationId: number
     return;
   }
 
+  // The appended messages may have pushed the remaining messages onto a new page.
+  items.dispatchEvent(new CustomEvent("interaction:update-page-count", { detail: { count: result.pages } }));
+
   triggerDomChange();
 
   // Loading new messages implicitly marks the notifications for these

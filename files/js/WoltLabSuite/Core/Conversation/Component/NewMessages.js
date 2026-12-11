@@ -123,6 +123,8 @@ define(["require", "exports", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/D
             await loaded;
             return;
         }
+        // The appended messages may have pushed the remaining messages onto a new page.
+        items.dispatchEvent(new CustomEvent("interaction:update-page-count", { detail: { count: result.pages } }));
         (0, Listener_1.trigger)();
         // Loading new messages implicitly marks the notifications for these
         // messages as read. This can cause the UI to be out of sync when the
